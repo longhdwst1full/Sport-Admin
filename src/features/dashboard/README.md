@@ -1,10 +1,10 @@
 # Dashboard — maintenance note
 
-> **Document version:** 2.5.0
+> **Document version:** 2.6.0
 >
-> **Last updated:** 2026-10-17
+> **Last updated:** 2026-11-29
 >
-> **Change summary:** Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
+> **Change summary:** Link KPI lọc đúng tập tạo nên con số: Doanh thu thuần = `/orders?orderStatus=COMPLETED&completedFrom=<đầu kỳ>`, Dự thu = `orderStatus=DELIVERED&placedFrom=<đầu kỳ>` (không dùng nhóm DELIVERED vì gồm cả COMPLETED), Đơn hôm nay = `placedFrom=<0h VN>`; tính bằng `toKpiLinks(range, now)`. Trước đó: Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
 
 ## Trình bày
 

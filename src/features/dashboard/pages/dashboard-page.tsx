@@ -30,7 +30,7 @@ export function DashboardPage() {
       />
 
       {/* Lỗi từng nguồn hiện ngay trên thẻ KPI và thẻ biểu đồ tương ứng, không dồn thành một banner. */}
-      <DashboardKpiSection cards={report.kpiCards} canSeeInventory={canSeeInventory} />
+      <DashboardKpiSection cards={report.kpiCards} range={range} canSeeInventory={canSeeInventory} />
 
       {(canSeeOrders || canSeeSystem) && (
         <div className="grid grid-cols-1 gap-4 2xl:grid-cols-5">

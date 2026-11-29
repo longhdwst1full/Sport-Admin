@@ -5,9 +5,9 @@ import {
   ShoppingCartOutlined,
   TruckOutlined,
 } from '@ant-design/icons';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { REPORT_EXPORT_PATH } from '../constants/dashboard.constants';
-import { KPI_LINKS, type KpiCard, type KpiKey } from '../model/dashboard.mapper';
+import { toKpiLinks, type KpiCard, type KpiKey, type ReportRange } from '../model/dashboard.mapper';
 import { DashboardStatCard } from './dashboard-stat-card';
 import { ReportExportButton } from './report-export-button';
 
@@ -23,11 +23,15 @@ const EMPTY_PARAMS = {};
 
 export function DashboardKpiSection({
   cards,
+  range,
   canSeeInventory,
 }: {
   cards: KpiCard[];
+  range: ReportRange;
   canSeeInventory: boolean;
 }) {
+  // Link tính theo kỳ đang xem; `range.from` đổi thì link đổi, "hôm nay" chốt theo lúc range được tạo.
+  const links = useMemo(() => toKpiLinks(range, new Date(range.to)), [range]);
   return (
     <section aria-labelledby="dashboard-summary-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -53,7 +57,7 @@ export function DashboardKpiSection({
             // Thẻ hiện lần lượt thay vì bật cùng lúc; đủ nhanh để không thành thời gian chờ.
             style={{ animationDelay: `${index * 60}ms` }}
           >
-            <DashboardStatCard {...card} icon={KPI_ICONS[key]} href={KPI_LINKS[key]} />
+            <DashboardStatCard {...card} icon={KPI_ICONS[key]} href={links[key]} />
           </div>
         ))}
       </div>

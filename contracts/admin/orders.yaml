@@ -9,6 +9,112 @@ servers:
   - url: http://localhost:4000
     description: Local
 paths:
+  /api/v1/admin/orders/{id}/fulfillment-locations:
+    get:
+      operationId: listAdminOrderFulfillmentLocations
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderFulfillmentLocationsDto"
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+      security:
+        - bearer: []
+      summary: Các kho có thể đóng gói/gửi hàng cho đơn, kèm số còn dùng được của từng dòng
+      tags:
+        - Admin Orders
+      x-required-permissions:
+        - order.manage
+  /api/v1/admin/orders/{id}/fulfillment-location:
+    post:
+      description: Cần order.manage ở chi nhánh hiện tại và chi nhánh nhận đơn. 409 ORDER_FULFILLMENT_LOCATION_NOT_CHANGEABLE | _CARRIER_IN_PROGRESS | _CARRIER_CREATED | _UNCHANGED | _INACTIVE | _INSUFFICIENT_STOCK (details.shortages).
+      operationId: changeAdminOrderFulfillmentLocation
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: idempotency-key
+          required: true
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeOrderFulfillmentLocationCommandDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetailDto"
+        "400":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "403":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "409":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+      security:
+        - bearer: []
+      summary: Đổi nơi đóng gói/gửi hàng (kho xuất) của đơn chưa soạn hàng, chuyển giữ chỗ sang kho mới
+      tags:
+        - Admin Orders
+      x-required-permissions:
+        - order.manage
   /api/v1/admin/orders/pos/catalog:
     get:
       operationId: searchPosCatalog
@@ -192,6 +298,26 @@ paths:
           description: Nhóm trạng thái cho các tab màn quản lý đơn hàng. AWAITING_SHIPMENT = CONFIRMED|PICKING|PACKED (đơn chờ giao, khớp KPI ordersAwaitingFulfillment của báo cáo tổng quan).
           schema:
             $ref: "#/components/schemas/OrderStatusGroup"
+        - name: status
+          required: false
+          in: query
+          description: "Lọc đúng MỘT trạng thái đơn (khác statusGroup là nhóm). Dùng cho liên kết từ báo cáo: Dự thu = DELIVERED, Doanh thu = COMPLETED."
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+        - name: placedFrom
+          required: false
+          in: query
+          description: Chỉ đơn đặt từ thời điểm này (gồm mốc). Khớp mốc cắt kỳ của "Đơn đặt hôm nay" và Dự thu.
+          schema:
+            format: date-time
+            type: string
+        - name: completedFrom
+          required: false
+          in: query
+          description: Chỉ đơn hoàn tất từ thời điểm này (gồm mốc). Khớp mốc cắt kỳ của Doanh thu.
+          schema:
+            format: date-time
+            type: string
         - name: search
           required: false
           in: query
@@ -613,6 +739,27 @@ components:
         - paymentsAwaitingReview
         - latestWebOrder
         - serverTime
+    ChangeOrderFulfillmentLocationCommandDto:
+      type: object
+      properties:
+        expectedVersion:
+          type: number
+          minimum: 0
+          description: Version đơn hàng mà Admin đang xem
+        warehouseId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+          description: Kho sẽ đóng gói và gửi hàng cho đơn
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 300
+          description: Lý do đổi nơi gửi hàng (ghi vào lịch sử đơn và audit)
+      required:
+        - expectedVersion
+        - warehouseId
+        - reason
     CompleteOrderCommandDto:
       type: object
       properties:
@@ -800,6 +947,101 @@ components:
         - taxTotal
         - items
         - statusHistory
+    OrderFulfillmentLocationLineDto:
+      type: object
+      properties:
+        productVariantId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+        sku:
+          type: string
+        name:
+          type: string
+        required:
+          type: number
+          description: Số lượng vật lý đơn cần (combo đã tách thành linh kiện)
+        available:
+          type: number
+          description: Số còn dùng được cho đơn này tại kho (on_hand − reserved; kho hiện tại cộng lại phần đơn đang giữ)
+      required:
+        - productVariantId
+        - sku
+        - name
+        - required
+        - available
+    OrderFulfillmentLocationOptionDto:
+      type: object
+      properties:
+        warehouseId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+        warehouseCode:
+          type: string
+        warehouseName:
+          type: string
+        branchId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+        branchName:
+          type: string
+        branchAddress:
+          type: string
+          nullable: true
+        isCurrent:
+          type: boolean
+          description: Kho đang gửi hàng cho đơn
+        sufficient:
+          type: boolean
+          description: Kho đủ hàng cho toàn bộ đơn
+        canSelect:
+          type: boolean
+          description: Người dùng có quyền order.manage tại chi nhánh của kho này
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderFulfillmentLocationLineDto"
+      required:
+        - warehouseId
+        - warehouseCode
+        - warehouseName
+        - branchId
+        - branchName
+        - branchAddress
+        - isCurrent
+        - sufficient
+        - canSelect
+        - lines
+    OrderFulfillmentLocationsDto:
+      type: object
+      properties:
+        orderId:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+        orderVersion:
+          type: number
+        changeable:
+          type: boolean
+          description: Đơn còn đổi được nơi gửi hàng
+        blockedReasonCode:
+          type: string
+          nullable: true
+          description: Mã lỗi ổn định khi không đổi được
+        blockedReason:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderFulfillmentLocationOptionDto"
+      required:
+        - orderId
+        - orderVersion
+        - changeable
+        - options
     OrderFulfillmentStatus:
       type: string
       enum:

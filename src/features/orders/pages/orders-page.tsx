@@ -10,9 +10,11 @@ import {
   ShoppingCartOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Button, Tabs } from 'antd';
+import { Alert, Button, Tabs } from 'antd';
 import { useListAdminOrders } from '@/generated/api/orders/orders';
-import { OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
+import { OrderStatus, OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
+import { orderStatusPresentation } from '@/features/order-status';
+import { formatDateTime } from '@/lib/format/datetime';
 import { PageSkeleton } from '@/foundation/feedback/page-skeleton';
 import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
 import { SearchInput } from '@/foundation/inputs/search-input';
@@ -64,6 +66,12 @@ export function OrdersPage() {
     () => (filterOnlyLabel ? [...orderTabs, { key: tab, label: filterOnlyLabel }] : orderTabs),
     [tab, filterOnlyLabel],
   );
+  // Bộ lọc đến từ thẻ KPI ở tổng quan (đúng trạng thái + mốc từ khi cắt kỳ). Mốc sai định dạng thì bỏ qua,
+  // vì URL do người dùng gõ được và API sẽ từ chối giá trị không phải ISO.
+  const exactStatus = url.getEnum('orderStatus', OrderStatus);
+  const placedFrom = validIsoParam(url.get('placedFrom'));
+  const completedFrom = validIsoParam(url.get('completedFrom'));
+  const hasReportFilter = Boolean(exactStatus || placedFrom || completedFrom);
   const page = url.getNumber('page', 1);
   const [createOpen, setCreateOpen] = useState(false);
   // Đã mở POS ít nhất một lần: giữ drawer mounted sau đó để animation đóng và state nội bộ không bị mất.
@@ -82,6 +90,9 @@ export function OrdersPage() {
     page,
     limit: pageSize,
     statusGroup: tab === 'ALL' ? undefined : tab,
+    status: exactStatus,
+    placedFrom,
+    completedFrom,
     orderNo: url.get('orderNo'),
     recipientName: url.get('name'),
     recipientPhone: url.get('phone'),
@@ -177,6 +188,22 @@ export function OrdersPage() {
           </FilterBar>
         }
       >
+        {hasReportFilter && (
+          <Alert
+            className="mb-3"
+            type="info"
+            showIcon
+            message={describeReportFilter({ exactStatus, placedFrom, completedFrom })}
+            action={
+              <Button
+                size="small"
+                onClick={() => url.patch({ orderStatus: undefined, placedFrom: undefined, completedFrom: undefined, page: undefined })}
+              >
+                Bỏ lọc
+              </Button>
+            }
+          />
+        )}
         <Tabs
           activeKey={tab}
           items={tabItems}
@@ -238,4 +265,24 @@ export function OrdersPage() {
       )}
     </PageTransition>
   );
+}
+
+const validIsoParam = (value: string | undefined) =>
+  value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : undefined;
+
+function describeReportFilter({
+  exactStatus,
+  placedFrom,
+  completedFrom,
+}: {
+  exactStatus?: OrderStatus;
+  placedFrom?: string;
+  completedFrom?: string;
+}) {
+  const parts = [
+    exactStatus ? `trạng thái “${orderStatusPresentation[exactStatus].label}”` : undefined,
+    placedFrom ? `đặt từ ${formatDateTime(placedFrom)}` : undefined,
+    completedFrom ? `hoàn tất từ ${formatDateTime(completedFrom)}` : undefined,
+  ].filter(Boolean);
+  return `Đang lọc theo số liệu từ tổng quan: ${parts.join(' · ')}`;
 }

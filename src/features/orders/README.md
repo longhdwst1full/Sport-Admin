@@ -1,10 +1,10 @@
 # Orders — maintenance note
 
-> **Document version:** 1.13.0
+> **Document version:** 1.13.1
 >
-> **Last updated:** 2026-11-27
+> **Last updated:** 2026-11-29
 >
-> **Change summary:** Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
+> **Change summary:** Danh sách đơn nhận bộ lọc từ thẻ KPI ở tổng quan qua URL `orderStatus` (đúng một trạng thái), `placedFrom`, `completedFrom`; hiện banner “Đang lọc theo số liệu từ tổng quan” kèm nút Bỏ lọc. Trước đó: Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
 
 ## Phạm vi
 

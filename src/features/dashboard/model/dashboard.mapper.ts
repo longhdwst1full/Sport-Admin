@@ -81,18 +81,28 @@ export interface KpiCard {
 }
 
 /**
- * Thẻ KPI → màn danh sách đã lọc sẵn gần nhất với tập bản ghi tạo nên con số.
- * CONTRACT: `awaitingFulfillment` đếm đúng nhóm `AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED) và `lowStock`
- * đếm đúng phân loại `LOW_STOCK` của Inventory (không gồm hết hàng), nên hai link này khớp con số tuyệt đối
- * (cùng phạm vi chi nhánh).
+ * Thẻ KPI → màn danh sách đã lọc sẵn đúng tập bản ghi tạo nên con số (cùng mốc cắt kỳ với API báo cáo).
+ * CONTRACT:
+ * - `awaitingFulfillment` = nhóm `AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED); `lowStock` = phân loại `LOW_STOCK`.
+ * - `netRevenue` = đơn `COMPLETED` hoàn tất từ đầu kỳ (cắt theo `completedAt`, như báo cáo doanh thu); phần đã
+ *   hoàn tiền là khoản trừ riêng nên không thu hẹp danh sách này.
+ * - `expectedRevenue` = đơn đúng trạng thái `DELIVERED` đặt từ đầu kỳ (cắt theo `placedAt`). Không dùng nhóm
+ *   `DELIVERED` vì nhóm đó gồm cả `COMPLETED`.
+ * - `ordersToday` = đơn đặt từ 0 giờ hôm nay theo giờ Việt Nam (khớp `ordersToday` của tổng quan).
+ * Chỉ truyền mốc "từ", không truyền mốc "đến": con số được tính tại thời điểm tải, đơn mới sau đó vẫn thuộc kỳ.
  */
-export const KPI_LINKS: Record<KpiKey, string> = {
-  netRevenue: '/payments',
-  expectedRevenue: `/orders?status=${OrderStatusGroup.DELIVERED}`,
-  ordersToday: '/orders',
-  awaitingFulfillment: `/orders?status=${OrderStatusGroup.AWAITING_SHIPMENT}`,
-  lowStock: '/inventory?tab=balances&balance.status=LOW_STOCK',
-};
+export function toKpiLinks(range: ReportRange, now: Date): Record<KpiKey, string> {
+  const [year, month, day] = vietnamDateParts(now.toISOString());
+  const startOfToday = new Date(Date.UTC(year, month - 1, day) - VIETNAM_OFFSET_MS).toISOString();
+  const query = (params: Record<string, string>) => `/orders?${new URLSearchParams(params).toString()}`;
+  return {
+    netRevenue: query({ orderStatus: 'COMPLETED', completedFrom: range.from }),
+    expectedRevenue: query({ orderStatus: 'DELIVERED', placedFrom: range.from }),
+    ordersToday: query({ placedFrom: startOfToday }),
+    awaitingFulfillment: `/orders?status=${OrderStatusGroup.AWAITING_SHIPMENT}`,
+    lowStock: '/inventory?tab=balances&balance.status=LOW_STOCK',
+  };
+}
 
 export function toReportRange(granularity: Granularity, now: Date): ReportRange {
   const from = new Date(now.getTime() - LOOKBACK_DAYS[granularity] * DAY_MS);

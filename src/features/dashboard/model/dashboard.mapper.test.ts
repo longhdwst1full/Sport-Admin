@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RevenuePointDto } from '@/generated/api/reporting/reporting.schemas';
 import {
-  KPI_LINKS,
   formatCompactMoney,
   toKpiCards,
+  toKpiLinks,
   toPeriodKeys,
   toReportRange,
   toRevenueSeries,
@@ -165,10 +165,25 @@ describe('dashboard.mapper', () => {
   });
 });
 
-describe('KPI_LINKS', () => {
-  // Con số do API đếm theo đúng bộ lọc này (`AWAITING_SHIPMENT`, `LOW_STOCK`); đổi link phải đổi cả câu đếm.
+describe('toKpiLinks', () => {
+  // Con số do API đếm theo đúng bộ lọc này; đổi link phải đổi cả câu đếm (reporting.service / order-query).
+  const range = { from: '2026-10-30T05:00:00.000Z', to: '2026-11-29T05:00:00.000Z' };
+  const links = toKpiLinks(range, new Date('2026-11-29T05:00:00.000Z'));
+
   it('trỏ tới đúng bộ lọc tạo nên con số', () => {
-    expect(KPI_LINKS.awaitingFulfillment).toBe('/orders?status=AWAITING_SHIPMENT');
-    expect(KPI_LINKS.lowStock).toBe('/inventory?tab=balances&balance.status=LOW_STOCK');
+    expect(links.awaitingFulfillment).toBe('/orders?status=AWAITING_SHIPMENT');
+    expect(links.lowStock).toBe('/inventory?tab=balances&balance.status=LOW_STOCK');
+  });
+
+  it('doanh thu = đơn COMPLETED hoàn tất từ đầu kỳ; dự thu = đúng DELIVERED đặt từ đầu kỳ', () => {
+    const params = (path: string) => new URL(path, 'http://x').searchParams;
+    expect(params(links.netRevenue).get('orderStatus')).toBe('COMPLETED');
+    expect(params(links.netRevenue).get('completedFrom')).toBe(range.from);
+    expect(params(links.expectedRevenue).get('orderStatus')).toBe('DELIVERED');
+    expect(params(links.expectedRevenue).get('placedFrom')).toBe(range.from);
+  });
+
+  it('đơn hôm nay bắt đầu từ 0 giờ Việt Nam (17:00 UTC hôm trước)', () => {
+    expect(new URL(links.ordersToday, 'http://x').searchParams.get('placedFrom')).toBe('2026-11-28T17:00:00.000Z');
   });
 });
