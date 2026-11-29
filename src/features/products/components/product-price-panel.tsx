@@ -1,7 +1,7 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { CalendarOutlined, DollarOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Form, Input, Select, Space } from 'antd';
+import { Alert, App, Button, Card, Form, Input, Radio, Select, Space } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -30,6 +30,8 @@ import type { ProductPanelProps } from './product-form/types';
 interface PriceFormValues {
   variantId: string;
   amount: string;
+  /** `now`: áp dụng ngay lúc bấm lưu (không phụ thuộc đồng hồ form); `scheduled`: hẹn thời điểm. */
+  mode: 'now' | 'scheduled';
   startsAt: string;
   reason?: string;
 }
@@ -37,7 +39,8 @@ interface PriceFormValues {
 const schema: yup.ObjectSchema<PriceFormValues> = yup.object({
   variantId: yup.string().matches(ENTITY_ID_PATTERN, 'SKU không hợp lệ').required('Chọn SKU'),
   amount: yup.string().trim().matches(INITIAL_PRICE_PATTERN, 'Giá phải lớn hơn 0').required('Nhập giá bán'),
-  startsAt: yup.string().required('Chọn thời điểm áp dụng'),
+  mode: yup.mixed<'now' | 'scheduled'>().oneOf(['now', 'scheduled']).required(),
+  startsAt: yup.string().defined(),
   reason: yup.string().trim().max(500, 'Tối đa 500 ký tự').optional(),
 });
 
@@ -63,9 +66,10 @@ export function ProductPricePanel({ product, onChanged }: ProductPanelProps) {
   const variantOptions = useMemo(() => toVariantOptions(product.variants), [product.variants]);
   const form = useForm<PriceFormValues>({
     resolver: yupResolver(schema),
-    defaultValues: { variantId: product.variants[0]?.id ?? '', amount: '', startsAt: inputNow(), reason: '' },
+    defaultValues: { variantId: product.variants[0]?.id ?? '', amount: '', mode: 'now', startsAt: inputNow(), reason: '' },
   });
   const variantId = form.watch('variantId');
+  const mode = form.watch('mode');
   const timeline = useGetAdminProductPriceTimeline(variantId, {
     query: { enabled: Boolean(variantId), retry: false },
   });
@@ -75,7 +79,7 @@ export function ProductPricePanel({ product, onChanged }: ProductPanelProps) {
       onChanged(),
       queryClient.invalidateQueries({ queryKey: getGetAdminProductPriceTimelineQueryKey(variantId) }),
     ]);
-    form.reset({ variantId, amount: '', startsAt: inputNow(), reason: '' });
+    form.reset({ variantId, amount: '', mode: 'now', startsAt: inputNow(), reason: '' });
     void message.success('Đã lưu lịch giá. Giá hiển thị đã bao gồm VAT.');
   };
   // IDEMPOTENCY: cùng một x-request-id cho lần bấm lại sau khi mất response → API trả kết quả cũ thay vì
@@ -111,7 +115,24 @@ export function ProductPricePanel({ product, onChanged }: ProductPanelProps) {
       form.setError('reason', { message: 'Bắt buộc nhập lý do khi giảm giá quá 20%' });
       return;
     }
-    const startsAt = new Date(values.startsAt).toISOString();
+    // UX: "Áp dụng ngay" lấy thời điểm lúc bấm lưu, nên form mở lâu cũng không bị từ chối vì "bắt đầu trong quá khứ".
+    if (values.mode === 'scheduled' && !values.startsAt) {
+      form.setError('startsAt', { message: 'Chọn thời điểm áp dụng' });
+      return;
+    }
+    const startsAtDate = values.mode === 'now' ? new Date() : new Date(values.startsAt);
+    if (values.mode === 'scheduled' && startsAtDate.getTime() < Date.now() - 60_000) {
+      form.setError('startsAt', { message: 'Thời điểm đã qua. Chọn "Áp dụng ngay" hoặc một thời điểm sắp tới.' });
+      return;
+    }
+    // CONTRACT: API chỉ thay được giá khi giá mới bắt đầu SAU giá đang mở; báo sớm, nêu rõ mốc, thay vì chờ 422.
+    if (openWindow && startsAtDate.getTime() <= new Date(openWindow.startsAt).getTime()) {
+      form.setError(values.mode === 'now' ? 'mode' : 'startsAt', {
+        message: `Giá đang mở bắt đầu lúc ${formatDateTime(openWindow.startsAt)}. Chọn "Hẹn thời điểm" muộn hơn mốc này.`,
+      });
+      return;
+    }
+    const startsAt = startsAtDate.toISOString();
     const run = () => openWindow
       ? replacePrice.mutateAsync({
           variantId: values.variantId,
@@ -174,12 +195,31 @@ export function ProductPricePanel({ product, onChanged }: ProductPanelProps) {
                 )}
               />
             </FieldItem>
-            <FieldItem label="Áp dụng từ" required error={errors.startsAt}>
+            <FieldItem label="Áp dụng" required error={errors.mode ?? (mode === 'now' ? undefined : errors.startsAt)}>
               <Controller
-                name="startsAt"
+                name="mode"
                 control={form.control}
-                render={({ field }) => <Input {...field} type="datetime-local" prefix={<CalendarOutlined />} />}
+                render={({ field }) => (
+                  <Radio.Group
+                    {...field}
+                    optionType="button"
+                    buttonStyle="solid"
+                    options={[
+                      { value: 'now', label: 'Ngay bây giờ' },
+                      { value: 'scheduled', label: 'Hẹn thời điểm' },
+                    ]}
+                  />
+                )}
               />
+              {mode === 'scheduled' && (
+                <Controller
+                  name="startsAt"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Input {...field} className="!mt-2" type="datetime-local" min={inputNow()} prefix={<CalendarOutlined />} />
+                  )}
+                />
+              )}
             </FieldItem>
             <FieldItem
               label="Lý do / ghi chú"
