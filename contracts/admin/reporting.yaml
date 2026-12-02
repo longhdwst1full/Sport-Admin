@@ -535,6 +535,19 @@ components:
         - expectedRevenue
         - refundedAmount
         - netRevenue
+    BranchRevenueSeriesDto:
+      type: object
+      properties:
+        branchName:
+          type: string
+        points:
+          description: Doanh thu (đã trừ phí ship) của chi nhánh theo kỳ, cùng mức gom với `series`; chỉ có kỳ phát sinh số liệu
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenuePointDto"
+      required:
+        - branchName
+        - points
     InventoryReportDto:
       type: object
       properties:
@@ -695,6 +708,9 @@ components:
         inProgressRevenue:
           type: string
           description: Đơn đang xử lý (đã xác nhận tới đang giao); chưa tính vào hai nhóm trên
+        shippingCollected:
+          type: string
+          description: Phí vận chuyển thu của khách ở các đơn hoàn tất trong kỳ; KHÔNG nằm trong completedRevenue/netRevenue (doanh thu = tiền hàng)
         refundedAmount:
           type: string
           description: Tiền đã hoàn thành công (refund SUCCEEDED) trong kỳ, cắt theo mốc hoàn tiền; gồm cả hoàn một phần
@@ -716,6 +732,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RevenuePointDto"
+        branchSeries:
+          description: Chuỗi doanh thu theo kỳ của từng chi nhánh (biểu đồ nhiều đường)
+          type: array
+          items:
+            $ref: "#/components/schemas/BranchRevenueSeriesDto"
         byBranch:
           description: Bóc tách theo chi nhánh
           type: array
@@ -729,12 +750,14 @@ components:
         - expectedRevenue
         - expectedOrderCount
         - inProgressRevenue
+        - shippingCollected
         - refundedAmount
         - refundCount
         - netRevenue
         - averageOrderValue
         - granularity
         - series
+        - branchSeries
         - byBranch
     TopCustomerDto:
       type: object

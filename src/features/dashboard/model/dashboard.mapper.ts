@@ -1,6 +1,7 @@
 import { orderStatusPresentation } from '@/features/order-status';
 import { OrderStatusGroup, type OrderStatus } from '@/generated/api/orders/orders.schemas';
 import type {
+  BranchRevenueSeriesDto,
   InventoryReportDto,
   OrderStatusCountDto,
   OverviewReportDto,
@@ -189,6 +190,53 @@ export function toRevenueSeries(
         orders: point?.orderCount ?? 0,
       };
     });
+}
+
+/** Một chi nhánh trên biểu đồ nhiều đường; `dataKey` là khoá cột trong `BranchTrendRow`. */
+export interface BranchTrendLine {
+  dataKey: string;
+  name: string;
+  color: string;
+}
+
+/** Một kỳ của biểu đồ: nhãn trục/tooltip + doanh thu thuần của từng chi nhánh theo `dataKey`. */
+export type BranchTrendRow = { key: string; label: string; fullLabel: string } & Record<string, number | string>;
+
+export interface BranchTrend {
+  lines: BranchTrendLine[];
+  rows: BranchTrendRow[];
+}
+
+/**
+ * Chuỗi doanh thu thuần theo kỳ của từng chi nhánh cho biểu đồ nhiều đường. Chi nhánh xếp theo tổng doanh thu
+ * giảm dần và chỉ lấy tối đa `CHART_COLORS.length` để không lặp màu; kỳ chi nhánh không phát sinh điền 0 để các
+ * đường cùng trục thời gian. Không chi nhánh nào có điểm thì trả rỗng (thẻ hiện empty state).
+ */
+export function toBranchTrend(
+  branchSeries: readonly BranchRevenueSeriesDto[],
+  granularity: Granularity,
+  range: ReportRange,
+): BranchTrend {
+  const populated = branchSeries.filter((branch) => branch.points.length > 0);
+  if (populated.length === 0) return { lines: [], rows: [] };
+  const totalOf = (branch: BranchRevenueSeriesDto) => branch.points.reduce((sum, point) => sum + Number(point.netAmount), 0);
+  const top = [...populated]
+    .sort((left, right) => totalOf(right) - totalOf(left) || left.branchName.localeCompare(right.branchName))
+    .slice(0, CHART_COLORS.length);
+  const lines = top.map((branch, index) => ({ dataKey: `branch${index}`, name: branch.branchName, color: CHART_COLORS[index] }));
+  const keys = new Set(toPeriodKeys(range, granularity));
+  top.forEach((branch) => branch.points.forEach((point) => keys.add(point.date)));
+  const rows = [...keys]
+    .sort((left, right) => left.localeCompare(right))
+    .map((key) => {
+      const row: BranchTrendRow = { key, ...toPeriodLabels(key, granularity) };
+      top.forEach((branch, index) => {
+        const point = branch.points.find((candidate) => candidate.date === key);
+        row[lines[index].dataKey] = point ? Number(point.netAmount) : 0;
+      });
+      return row;
+    });
+  return { lines, rows };
 }
 
 /** Lát theo trạng thái; quá số màu thì gộp đuôi thành "Khác" để không lặp màu. */

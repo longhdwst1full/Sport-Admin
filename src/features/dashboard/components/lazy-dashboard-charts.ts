@@ -11,3 +11,6 @@ export const OrderStatusPieChart = lazy(() =>
 export const CompletedOrdersBarChart = lazy(() =>
   import('./dashboard-charts').then((module) => ({ default: module.CompletedOrdersBarChart })),
 );
+export const BranchRevenueLineChart = lazy(() =>
+  import('./dashboard-charts').then((module) => ({ default: module.BranchRevenueLineChart })),
+);

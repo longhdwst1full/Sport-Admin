@@ -1,10 +1,10 @@
 # Dashboard — maintenance note
 
-> **Document version:** 2.6.0
+> **Document version:** 2.7.0
 >
-> **Last updated:** 2026-11-29
+> **Last updated:** 2026-12-02
 >
-> **Change summary:** Link KPI lọc đúng tập tạo nên con số: Doanh thu thuần = `/orders?orderStatus=COMPLETED&completedFrom=<đầu kỳ>`, Dự thu = `orderStatus=DELIVERED&placedFrom=<đầu kỳ>` (không dùng nhóm DELIVERED vì gồm cả COMPLETED), Đơn hôm nay = `placedFrom=<0h VN>`; tính bằng `toKpiLinks(range, now)`. Trước đó: Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
+> **Change summary:** Thêm biểu đồ nhiều đường "Doanh thu theo chi nhánh" (`BranchRevenueTrendCard`, `toBranchTrend` đọc `branchSeries`): doanh thu thuần từng chi nhánh theo kỳ, tối đa 6 chi nhánh, kỳ trống điền 0; doanh thu đã tách phí ship. Trước đó: Link KPI lọc đúng tập tạo nên con số: Doanh thu thuần = `/orders?orderStatus=COMPLETED&completedFrom=<đầu kỳ>`, Dự thu = `orderStatus=DELIVERED&placedFrom=<đầu kỳ>` (không dùng nhóm DELIVERED vì gồm cả COMPLETED), Đơn hôm nay = `placedFrom=<0h VN>`; tính bằng `toKpiLinks(range, now)`. Trước đó: Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
 
 ## Trình bày
 
@@ -87,6 +87,7 @@ thông tin dành cho người phát triển, không thuộc màn hình vận hà
 
 | Version | Date       | Change summary                                                             |
 | ------- | ---------- | -------------------------------------------------------------------------- |
+| 2.7.0   | 2026-12-02 | Biểu đồ nhiều đường theo chi nhánh (`branchSeries`); doanh thu là tiền hàng, không gồm phí ship. |
 | 2.5.0   | 2026-10-17 | KPI chờ giao/tồn dưới ngưỡng đếm đúng bộ lọc của link; hint tồn ghi rõ chưa gồm hết hàng. |
 | 2.4.0   | 2026-10-13 | Card shell chung, KPI lỗi ≠ 0, điền kỳ trống, donut gộp "Khác", bộ chọn kỳ ở hero. |
 | 2.3.0   | 2026-10-10 | `TopRankingCard` dùng chung; `REPORT_EXPORT_PATH` thay đường dẫn viết tay. |

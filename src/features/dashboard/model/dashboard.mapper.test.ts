@@ -6,6 +6,7 @@ import {
   toKpiLinks,
   toPeriodKeys,
   toReportRange,
+  toBranchTrend,
   toRevenueSeries,
   toScopeLabel,
   toStatusSlices,
@@ -75,6 +76,28 @@ describe('dashboard.mapper', () => {
 
   it('toRevenueSeries không dựng đường 0 khi chưa có điểm nào', () => {
     expect(toRevenueSeries([], 'DAY', toReportRange('DAY', new Date()))).toEqual([]);
+  });
+
+  it('toBranchTrend: mỗi chi nhánh một đường, xếp theo tổng doanh thu, điền kỳ trống bằng 0', () => {
+    const range = { from: '2026-09-29T03:00:00.000Z', to: '2026-09-30T03:00:00.000Z' };
+    const trend = toBranchTrend(
+      [
+        { branchName: 'Hưng Yên', points: [point('2026-09-29', '100', 1)] },
+        { branchName: 'Hà Nội', points: [point('2026-09-29', '300', 2), point('2026-09-30', '200', 1)] },
+        { branchName: 'Bắc Ninh', points: [] },
+      ],
+      'DAY',
+      range,
+    );
+    expect(trend.lines.map((line) => [line.dataKey, line.name])).toEqual([
+      ['branch0', 'Hà Nội'],
+      ['branch1', 'Hưng Yên'],
+    ]);
+    expect(trend.rows).toEqual([
+      { key: '2026-09-29', label: '29/09', fullLabel: '29/09/2026', branch0: 300, branch1: 100 },
+      { key: '2026-09-30', label: '30/09', fullLabel: '30/09/2026', branch0: 200, branch1: 0 },
+    ]);
+    expect(toBranchTrend([], 'DAY', range)).toEqual({ lines: [], rows: [] });
   });
 
   it('toStatusSlices giữ mã thô khi trạng thái không có nhãn và tính tỷ lệ', () => {

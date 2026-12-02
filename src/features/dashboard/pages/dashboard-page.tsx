@@ -1,4 +1,5 @@
 import { BranchRevenueCard } from '../components/branch-revenue-card';
+import { BranchRevenueTrendCard } from '../components/branch-revenue-trend-card';
 import { DashboardHero } from '../components/dashboard-hero';
 import { DashboardKpiSection } from '../components/dashboard-kpi-section';
 import { JobHealthCard } from '../components/job-health-card';
@@ -67,6 +68,10 @@ export function DashboardPage() {
           />
         </div>
       </div>
+
+      {showBranchRevenue && (
+        <BranchRevenueTrendCard granularity={granularity} state={revenueState} trend={report.branchTrend} />
+      )}
 
       {/* UX: bảng chi nhánh đứng cạnh top khách thay vì trải hết chiều ngang; không có thì top khách giãn đủ hàng. */}
       {/*

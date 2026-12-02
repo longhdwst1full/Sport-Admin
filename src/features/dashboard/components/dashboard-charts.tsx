@@ -5,6 +5,9 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -14,7 +17,13 @@ import {
 } from 'recharts';
 import { formatMoney } from '@/lib/format/money';
 import { CHART_COLORS } from '../constants/dashboard.constants';
-import { formatCompactMoney, type RevenuePoint, type StatusSlice } from '../model/dashboard.mapper';
+import {
+  formatCompactMoney,
+  type BranchTrend,
+  type BranchTrendRow,
+  type RevenuePoint,
+  type StatusSlice,
+} from '../model/dashboard.mapper';
 
 /**
  * Ba biểu đồ của Dashboard, tách khỏi trang để `recharts` không nằm trong chunk của trang.
@@ -152,6 +161,36 @@ export function CompletedOrdersBarChart({ data }: { data: RevenuePoint[] }) {
           animationDuration={600}
         />
       </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Mỗi chi nhánh một đường (doanh thu thuần theo kỳ); chú giải HTML của recharts vì có nhiều chuỗi. */
+export function BranchRevenueLineChart({ trend }: { trend: BranchTrend }) {
+  const fullLabel = (_label: unknown, payload: ReadonlyArray<{ payload?: BranchTrendRow }>) =>
+    payload[0]?.payload?.fullLabel ?? '';
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <LineChart data={trend.rows} margin={CHART_MARGIN}>
+        <CartesianGrid vertical={false} stroke={GRID_COLOR} />
+        <XAxis {...X_AXIS_PROPS} />
+        <YAxis {...Y_AXIS_PROPS} width={64} tickFormatter={formatCompactMoney} />
+        <Tooltip {...TOOLTIP_PROPS} labelFormatter={fullLabel} formatter={(value, name) => [formatMoney(Number(value ?? 0)), name]} />
+        <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />
+        {trend.lines.map((line) => (
+          <Line
+            key={line.dataKey}
+            type="monotone"
+            dataKey={line.dataKey}
+            name={line.name}
+            stroke={line.color}
+            strokeWidth={2}
+            dot={trend.rows.length <= 31 ? { r: 2.5 } : false}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }}
+            animationDuration={600}
+          />
+        ))}
+      </LineChart>
     </ResponsiveContainer>
   );
 }
