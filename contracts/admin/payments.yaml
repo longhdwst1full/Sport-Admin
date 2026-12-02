@@ -45,6 +45,14 @@ paths:
           description: Mã thanh toán, mã đơn, tên hoặc SĐT người nhận
           schema:
             type: string
+        - name: orderId
+          required: false
+          in: query
+          description: Lọc chính xác theo đơn (màn chi tiết đơn tìm thanh toán của đơn)
+          schema:
+            pattern: ^[1-9][0-9]*$
+            example: "1"
+            type: string
       responses:
         "200":
           description: ""
@@ -524,6 +532,36 @@ components:
         - expectedVersion
         - receivedAmount
         - reference
+    PaymentBankTransferInstructionDto:
+      type: object
+      properties:
+        bankCode:
+          type: string
+          example: Vietcombank
+        accountNumber:
+          type: string
+          example: "0123456789"
+        accountHolder:
+          type: string
+          example: CONG TY TNHH DCTD
+        amount:
+          type: number
+          example: 1490000
+          description: Số tiền phải chuyển (VND, nguyên)
+        transferContent:
+          type: string
+          example: DCTD2026112600000012
+          description: Nội dung chuyển khoản; sai nội dung thì không tự khớp đơn
+        qrImageUrl:
+          type: string
+          format: uri
+          description: Ảnh QR VietQR đã điền sẵn số tiền và nội dung
+      required:
+        - bankCode
+        - accountNumber
+        - amount
+        - transferContent
+        - qrImageUrl
     PaymentDetailDto:
       type: object
       properties:
@@ -659,6 +697,10 @@ components:
         redirectUrl:
           type: string
           description: Link chuyển sang cổng thanh toán, chỉ có với VNPay
+        bankTransfer:
+          description: Chuyển khoản QR tự xác nhận qua SePay; vắng khi chuyển khoản thủ công hoặc đã hết hạn
+          allOf:
+            - $ref: "#/components/schemas/PaymentBankTransferInstructionDto"
       required:
         - method
         - provider

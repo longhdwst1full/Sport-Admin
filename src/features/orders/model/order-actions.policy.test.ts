@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderDetailDto } from '@/generated/api/orders/orders.schemas';
 import {
+  canChangeFulfillmentLocation,
+  canConfirmOrderPayment,
   getOrderActionAvailability,
   getOrderProgress,
   getProgressStepStatus,
@@ -102,5 +104,50 @@ describe('getOrderProgress', () => {
     expect(getProgressStepStatus(1, getOrderProgress('CONFIRMED'))).toBe('process');
     expect(getProgressStepStatus(0, getOrderProgress('CONFIRMED'))).toBe('finish');
     expect(getProgressStepStatus(2, getOrderProgress('CONFIRMED'))).toBe('wait');
+  });
+});
+
+describe('canChangeFulfillmentLocation', () => {
+  type LocationGate = Pick<OrderDetailDto, 'status' | 'fulfillmentStatus' | 'shipment'>;
+  const base: LocationGate = { status: 'PENDING_CONFIRMATION', fulfillmentStatus: 'PENDING' };
+
+  it.each<[string, LocationGate]>([
+    ['đơn chờ xác nhận', base],
+    ['đơn đã xác nhận', { ...base, status: 'CONFIRMED' }],
+  ])('hiện nút khi %s', (_name, order) => {
+    expect(canChangeFulfillmentLocation(order, true)).toBe(true);
+  });
+
+  it.each<[string, LocationGate | undefined, boolean]>([
+    ['không có order.manage', base, false],
+    ['chưa tải đơn', undefined, true],
+    ['kho đã soạn hàng', { ...base, status: 'PICKING' }, true],
+    ['đơn đã huỷ', { ...base, status: 'CANCELLED' }, true],
+    ['phiếu xuất không còn chờ', { ...base, status: 'CONFIRMED', fulfillmentStatus: 'IN_PROGRESS' as never }, true],
+    ['đã có mã vận đơn', { ...base, shipment: { status: 'PENDING', trackingNo: 'GHN1' } as never }, true],
+  ])('ẩn nút khi %s', (_name, order, canManage) => {
+    expect(canChangeFulfillmentLocation(order, canManage)).toBe(false);
+  });
+});
+
+describe('canConfirmOrderPayment', () => {
+  type PaymentGate = Pick<OrderDetailDto, 'status' | 'paymentMethod' | 'paymentStatus'>;
+  const order = (patch: Partial<PaymentGate>): PaymentGate => ({
+    status: 'PENDING_CONFIRMATION', paymentMethod: 'BANK_TRANSFER', paymentStatus: 'PENDING', ...patch,
+  });
+
+  it.each(['PENDING', 'FAILED', 'AWAITING_CONFIRMATION', 'NEED_REVIEW'] as const)('chuyển khoản %s → hiện nút', (paymentStatus) => {
+    expect(canConfirmOrderPayment(order({ paymentStatus }), true)).toBe(true);
+  });
+
+  it.each<[string, PaymentGate | undefined, boolean]>([
+    ['không có payment.confirm', order({}), false],
+    ['đã thu xong', order({ paymentStatus: 'SUCCESS' }), true],
+    ['đơn đã huỷ', order({ status: 'CANCELLED', paymentStatus: 'CANCELLED' }), true],
+    ['COD', order({ paymentMethod: 'COD' }), true],
+    ['VNPay', order({ paymentMethod: 'VNPAY' }), true],
+    ['chưa tải đơn', undefined, true],
+  ])('ẩn nút khi %s', (_name, value, canConfirm) => {
+    expect(canConfirmOrderPayment(value, canConfirm)).toBe(false);
   });
 });

@@ -48,6 +48,48 @@ export function getOrderActionAvailability(
   };
 }
 
+/** Trạng thái thanh toán chuyển khoản còn xác nhận tay được (khớp `confirmAdminPayment` phía API). */
+const BANK_TRANSFER_CONFIRMABLE: ReadonlySet<string> = new Set([
+  PaymentStatus.PENDING,
+  PaymentStatus.FAILED,
+  PaymentStatus.AWAITING_CONFIRMATION,
+  PaymentStatus.NEED_REVIEW,
+]);
+
+/**
+ * Nút "Xác nhận đã nhận tiền" ở chi tiết đơn: đơn chuyển khoản chưa thu xong, chưa huỷ, người dùng có
+ * `payment.confirm`. Dùng khi khách đã chuyển nhưng webhook SePay lỗi/không gửi ảnh — nhân viên đối soát
+ * theo sao kê. PERMISSION: chỉ là affordance, API kiểm quyền/phạm vi/trạng thái.
+ */
+export function canConfirmOrderPayment(
+  order: Pick<OrderDetailDto, 'status' | 'paymentMethod' | 'paymentStatus'> | undefined,
+  canConfirmPayment: boolean,
+): boolean {
+  if (!order || !canConfirmPayment) return false;
+  return (
+    order.paymentMethod === 'BANK_TRANSFER' &&
+    order.status !== OrderStatus.CANCELLED &&
+    BANK_TRANSFER_CONFIRMABLE.has(order.paymentStatus)
+  );
+}
+
+/**
+ * Gương sơ bộ của `fulfillmentLocationBlocker` phía API để hiện nút "Đổi nơi gửi": đơn chờ xử lý hoặc đã
+ * xác nhận, kho chưa soạn hàng, chưa có mã vận đơn. Vận đơn đang tạo/đã tạo với hãng thì API trả lý do
+ * trong hộp đổi kho (`changeable = false`), UI không đoán thêm.
+ */
+export function canChangeFulfillmentLocation(
+  order: Pick<OrderDetailDto, 'status' | 'fulfillmentStatus' | 'shipment'> | undefined,
+  canManage: boolean,
+): boolean {
+  if (!order || !canManage) return false;
+  return (
+    (order.status === OrderStatus.PENDING_CONFIRMATION || order.status === OrderStatus.CONFIRMED) &&
+    order.fulfillmentStatus === OrderFulfillmentStatus.PENDING &&
+    !order.shipment?.trackingNo
+  );
+}
+
 /**
  * Huỷ sau giao thất bại với đơn đã thu tiền (payment SUCCESS): API giữ payment SUCCESS và gắn cờ
  * `MANUAL_REFUND_REQUIRED`; kế toán hoàn ngoài hệ thống rồi ghi nhận ở màn Thanh toán.

@@ -1,6 +1,7 @@
 import type { ColumnItem } from '@/foundation/table';
 import type { OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
 import type { OrderAction } from '../model/order-actions.policy';
+import type { FulfillmentLocationAvailability } from '../model/order-fulfillment-location.mapper';
 
 /** Cột tuỳ chỉnh được của bảng đơn; `id` trùng `key` cột trong `OrderTable`. */
 export const ORDER_COLUMN_ITEMS: ColumnItem[] = [
@@ -118,3 +119,17 @@ export const orderActionCopy: Record<OrderAction, OrderActionCopy> = {
 /** Đơn trả trước đã thu tiền bị huỷ sau giao thất bại: API chỉ gắn cờ, kế toán hoàn ngoài hệ thống. */
 export const MANUAL_REFUND_SUCCESS_MESSAGE =
   'Đã huỷ đơn. Khoản đã thu cần hoàn thủ công cho khách; ghi nhận tại màn Thanh toán sau khi chuyển trả.';
+
+/** Nhãn/màu thẻ tình trạng từng kho trong hộp "Đổi nơi gửi hàng". */
+export const fulfillmentLocationAvailabilityPresentation: Record<
+  FulfillmentLocationAvailability,
+  { label: string; color: string }
+> = {
+  current: { label: 'Đang gửi từ kho này', color: 'processing' },
+  sufficient: { label: 'Đủ hàng', color: 'success' },
+  short: { label: 'Thiếu hàng', color: 'warning' },
+  forbidden: { label: 'Không có quyền ở chi nhánh này', color: 'default' },
+};
+
+/** Lý do đổi nơi gửi: khớp `ChangeOrderFulfillmentLocationCommandDto.reason` (3–300 ký tự). */
+export const FULFILLMENT_LOCATION_REASON_LIMITS = { min: 3, max: 300 } as const;

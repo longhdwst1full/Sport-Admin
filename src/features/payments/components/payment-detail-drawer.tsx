@@ -3,7 +3,6 @@ import { Alert, App, Button, DatePicker, Descriptions, Empty, Form, Image, Input
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  confirmAdminPayment,
   getAdminPayment,
   getGetAdminPaymentQueryKey,
   getListAdminPaymentsQueryKey,
@@ -35,17 +34,8 @@ import {
   shouldReloadAfterResendError,
 } from '../model/payment-instruction-resend.policy';
 import { orderStatusPresentation } from '@/features/order-status';
-
-/**
- * `receivedAmount` giữ dạng SỐ trong form để ô nhập nhóm được hàng nghìn, và chỉ đổi sang chuỗi
- * đúng lúc gọi API — contract nhận chuỗi thập phân. Tiền VND không dùng phần lẻ nên không mất
- * thông tin; nếu sau này có phần lẻ thì phải đổi lại cả ô nhập lẫn chỗ chuyển kiểu này.
- */
-interface ConfirmValues {
-  receivedAmount: number;
-  reference: string;
-  note?: string;
-}
+import { canConfirmPayment } from '../model/payment-confirm.policy';
+import { PaymentConfirmDialog } from './payment-confirm-dialog';
 
 interface LateReceiptValues {
   amount: number;
@@ -60,14 +50,14 @@ interface ManualRefundValues {
   note?: string;
 }
 
-type SettleRequest = { action: 'confirm'; values: ConfirmValues } | { action: 'reject'; reason: string };
+/** Xác nhận đủ tiền nằm ở `PaymentConfirmDialog` (dùng chung với chi tiết đơn); drawer chỉ còn từ chối bằng chứng. */
+type SettleRequest = { action: 'reject'; reason: string };
 
 export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const { message, modal } = App.useApp();
   const confirmWithReason = useConfirmWithReason();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [form] = Form.useForm<ConfirmValues>();
   const idempotencyRef = useRef<{ signature: string; key: string } | undefined>(undefined);
   const [lateReceiptOpen, setLateReceiptOpen] = useState(false);
   const [lateReceiptForm] = Form.useForm<LateReceiptValues>();
@@ -92,21 +82,12 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
     retry: false,
     mutationFn: async (request: SettleRequest) => {
       if (!payment) throw new Error('Chưa tải được thanh toán');
-      const receivedAmount = request.action === 'confirm' ? String(request.values.receivedAmount ?? '') : '';
-      const signature = request.action === 'confirm'
-        ? `confirm:${payment.id}:${payment.version}:${receivedAmount}:${request.values.reference.trim()}:${request.values.note?.trim() ?? ''}`
-        : `reject:${payment.id}:${payment.version}:${request.reason}`;
+      const signature = `reject:${payment.id}:${payment.version}:${request.reason}`;
       idempotencyRef.current = nextIdempotencyKey(idempotencyRef.current, signature);
       const options = { headers: { 'idempotency-key': idempotencyRef.current.key } };
-      return request.action === 'confirm'
-        ? confirmAdminPayment(
-          payment.id,
-          { expectedVersion: payment.version, receivedAmount, reference: request.values.reference, note: request.values.note },
-          options,
-        )
-        : rejectAdminPayment(payment.id, { expectedVersion: payment.version, reason: request.reason }, options);
+      return rejectAdminPayment(payment.id, { expectedVersion: payment.version, reason: request.reason }, options);
     },
-    onSuccess: async (updated, variables) => {
+    onSuccess: async (updated) => {
       queryClient.setQueryData(getGetAdminPaymentQueryKey(updated.id), updated);
       // Không truyền params: khớp tiền tố nên mọi trang/filter đang cache của danh sách payment đều bị invalidate.
       await queryClient.invalidateQueries({ queryKey: getListAdminPaymentsQueryKey() });
@@ -114,7 +95,7 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
       await queryClient.invalidateQueries({ queryKey: getListAdminOrdersQueryKey() });
       // Đơn trả trước đủ tiền thì API tạo vận đơn GHN ngay: panel giao vận của đơn phải tải lại.
       await queryClient.invalidateQueries({ queryKey: getGetAdminFulfillmentByOrderQueryKey(updated.orderId) });
-      void message.success(variables.action === 'confirm' ? 'Đã xác nhận thanh toán' : 'Đã từ chối bằng chứng thanh toán');
+      void message.success('Đã từ chối bằng chứng thanh toán');
       // onSuccess chạy khi mutation vẫn còn isPending (query-core await onSuccess trước khi dispatch success),
       // nên phải gọi bản reset không chặn; closeConfirm chỉ dành cho thao tác huỷ của người dùng.
       resetAction();
@@ -219,16 +200,11 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
   const resetAction = () => {
     mutation.reset();
     idempotencyRef.current = undefined;
-    form.resetFields();
-    setConfirmOpen(false);
-  };
-  const closeConfirm = () => {
-    if (mutation.isPending) return;
-    resetAction();
   };
   const closeDrawer = () => {
     if (mutation.isPending || lateReceipt.isPending || manualRefund.isPending) return;
-    closeConfirm();
+    resetAction();
+    setConfirmOpen(false);
     closeLateReceipt();
     closeManualRefund();
     onClose();
@@ -238,10 +214,8 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
   // SECURITY: payment.confirm là quyền riêng với payment.view. Không có nó thì hai thao tác
   // đối soát phải tắt ngay ở UI thay vì để người dùng bấm rồi nhận 403 từ backend.
   const canSettle = useCan('payment.confirm');
-  const canConfirm = canSettle && payment && !['SUCCESS', 'CANCELLED', 'REFUNDED'].includes(payment.status)
-    && (payment.method === 'COD'
-      ? payment.orderStatus === 'DELIVERED'
-      : ['AWAITING_CONFIRMATION', 'NEED_REVIEW'].includes(payment.status));
+  // Chuyển khoản PENDING/FAILED (webhook lỗi, khách chưa gửi ảnh) cũng xác nhận được theo sao kê; VNPay chỉ NEED_REVIEW.
+  const canConfirm = canSettle && canConfirmPayment(payment);
   const canReject = canSettle && payment && ['AWAITING_CONFIRMATION', 'NEED_REVIEW'].includes(payment.status);
   // API chỉ nhận tiền về trễ cho payment chuyển khoản đã CANCELLED (đơn đã nhả hàng).
   const canRecordLateReceipt = canSettle && payment?.method === 'BANK_TRANSFER' && payment.status === 'CANCELLED';
@@ -377,10 +351,7 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
               <Button
                 type="primary"
                 disabled={!canConfirm}
-                onClick={() => {
-                  setConfirmOpen(true);
-                  form.setFieldsValue({ receivedAmount: Number(payment.expectedAmount) });
-                }}
+                onClick={() => setConfirmOpen(true)}
               >
                 Xác nhận đủ tiền
               </Button>
@@ -409,26 +380,9 @@ export function PaymentDetailDrawer({ paymentId, onClose }: { paymentId?: string
           </div>
         )}
       </DetailDrawer>
-      <FormModal
-        open={confirmOpen}
-        title="Xác nhận thanh toán"
-        onClose={closeConfirm}
-        onSubmit={() => form.submit()}
-        submitting={mutation.isPending}
-        isDirty={() => form.isFieldsTouched()}
-      >
-        <Form form={form} layout="vertical" onFinish={(values) => mutation.mutate({ action: 'confirm', values })}>
-          <Form.Item name="receivedAmount" label="Số tiền thực nhận" rules={[{ required: true, message: 'Vui lòng nhập số tiền thực nhận' }, { type: 'number', min: 1, message: 'Số tiền phải lớn hơn 0' }]}>
-            <MoneyInput className="!w-full" />
-          </Form.Item>
-          <Form.Item name="reference" label="Mã giao dịch/đối soát" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập mã đối soát' }]}>
-            <Input maxLength={255} />
-          </Form.Item>
-          <Form.Item name="note" label="Ghi chú">
-            <Input.TextArea rows={3} maxLength={1000} />
-          </Form.Item>
-        </Form>
-      </FormModal>
+      {payment && (
+        <PaymentConfirmDialog payment={payment} open={confirmOpen} onClose={() => setConfirmOpen(false)} />
+      )}
       <FormModal
         open={lateReceiptOpen}
         title="Ghi nhận tiền về trễ"

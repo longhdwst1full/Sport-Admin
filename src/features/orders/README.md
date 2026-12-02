@@ -1,10 +1,10 @@
 # Orders — maintenance note
 
-> **Document version:** 1.13.1
+> **Document version:** 1.16.0
 >
 > **Last updated:** 2026-11-29
 >
-> **Change summary:** Danh sách đơn nhận bộ lọc từ thẻ KPI ở tổng quan qua URL `orderStatus` (đúng một trạng thái), `placedFrom`, `completedFrom`; hiện banner “Đang lọc theo số liệu từ tổng quan” kèm nút Bỏ lọc. Trước đó: Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
+> **Change summary:** Danh sách đơn nhận bộ lọc từ thẻ KPI qua URL `orderStatus` (đúng một trạng thái), `placedFrom`, `completedFrom`; hiện banner “Đang lọc theo số liệu từ tổng quan” kèm nút Bỏ lọc. Trước đó: Nút "Xác nhận đã nhận tiền" ở thẻ Thanh toán cho đơn chuyển khoản chưa thu xong (`canConfirmOrderPayment`, quyền `payment.confirm`), mở `PaymentConfirmByOrderDialog` của feature payments. Trước đó: Đổi nơi gửi hàng (kho xuất) trong chi tiết đơn: nút ở thẻ "Thanh toán & Chi nhánh", hộp `OrderFulfillmentLocationDialog` dùng `listAdminOrderFulfillmentLocations` + `changeAdminOrderFulfillmentLocation`. Trước đó: Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
 
 ## Phạm vi
 
@@ -59,6 +59,21 @@ Feature hiển thị aggregate `orders`, snapshot người nhận/sản phẩm/t
   danh sách đơn + KPI dashboard. Mỗi tab báo riêng; nhiều đơn giữa hai lần hỏi thì báo đơn mới nhất.
 - Không dùng SSE từ API: API chạy serverless (Vercel) nên không giữ được kết nối dài; WebSocket đi thẳng tới Supabase. Telegram cho nhân viên do backend gửi (xem README Notification).
 
+## Đổi nơi gửi hàng (kho xuất)
+
+- Nút "Đổi nơi gửi hàng" ở thẻ "Thanh toán & Chi nhánh" chỉ hiện khi `canChangeFulfillmentLocation` (đơn `PENDING_CONFIRMATION`/`CONFIRMED`, fulfillment `PENDING`, chưa có mã vận đơn, có `order.manage`). PERMISSION: đây chỉ là affordance; API kiểm `order.manage` ở cả chi nhánh hiện tại lẫn chi nhánh nhận đơn và trạng thái vận đơn.
+- `OrderFulfillmentLocationDialog` (chỉ mount khi mở): `useListAdminOrderFulfillmentLocations` (staleTime 0 — số tồn đổi liên tục), mapper `toFulfillmentLocationsView` xếp kho hiện tại → chọn được → thiếu hàng → không quyền. Chỉ kho `selectable` (đơn còn đổi được, đủ hàng, có quyền, không phải kho hiện tại) bấm được; API trả `changeable = false` thì hiện `blockedReason`.
+- Hệ quả hiện trước khi xác nhận: giữ chỗ chuyển sang kho mới, phí giao khách trả không đổi, đơn sang danh sách chi nhánh mới. Lý do bắt buộc 3–300 ký tự (`FULFILLMENT_LOCATION_REASON_LIMITS`, khớp DTO).
+- CONCURRENCY: `expectedVersion` lấy từ `orderVersion` của phản hồi phương án; Idempotency-Key theo (order, version, kho, lý do). 409 → tải lại phương án + chi tiết đơn, giữ lựa chọn/lý do, toast lỗi.
+- CACHE sau khi đổi: set detail, invalidate danh sách đơn, phương án kho, phiếu xuất theo đơn, danh sách phiếu xuất, danh sách thanh toán.
+- Vận đơn trả trước: nếu tham số API `CARRIER_SHIPMENT_ON_PAYMENT` bật (mặc định) thì vận đơn tạo ngay khi tiền về nên đơn trả trước thường không còn đổi được; tắt tham số ở màn Tham số hệ thống để vận đơn tạo lúc xác nhận đơn.
+- Test: `order-actions.policy.test.ts`, `order-fulfillment-location.mapper.test.ts`, `order-fulfillment-location-dialog.test.tsx`.
+
+## Xác nhận đã nhận tiền từ chi tiết đơn
+
+- Nút ở thẻ "Thanh toán & Chi nhánh" khi `canConfirmOrderPayment`: đơn chuyển khoản, chưa huỷ, thanh toán `PENDING`/`FAILED`/`AWAITING_CONFIRMATION`/`NEED_REVIEW`, có `payment.confirm`. Ca chính: khách đã chuyển nhưng webhook SePay lỗi — nhân viên đối soát sao kê rồi xác nhận.
+- Mở `PaymentConfirmByOrderDialog` (barrel `@/features/payments`); popup, cache và 409 do feature payments sở hữu (README Payments).
+
 ## Checklist khi sửa
 
 - [ ] Giữ đủ loading/error/empty/search debounce/pagination/detail states.
@@ -71,6 +86,8 @@ Feature hiển thị aggregate `orders`, snapshot người nhận/sản phẩm/t
 
 | Version | Date | Change summary | Source |
 | --- | --- | --- | --- |
+| 1.15.0 | 2026-11-28 | Nút xác nhận đã nhận tiền (chuyển khoản, webhook lỗi) ở chi tiết đơn; policy + test. | API-20261128-PAYMENT-MANUAL-CONFIRM-AND-PROVINCE |
+| 1.14.0 | 2026-11-27 | Đổi nơi gửi hàng: policy, mapper, hook, hộp chọn kho có tồn từng dòng + lý do; orval bật request options cho `changeAdminOrderFulfillmentLocation`. | API-20261127-ORDER-FULFILLMENT-LOCATION |
 | 1.12.0 | 2026-11-26 | Nhịp tim `heartbeat` (pg_cron 5 phút) → trạng thái `live`; polling `live-summary` 10 phút khi `live`, 60 giây khi chỉ `connected`; `orderLivePollInterval` có unit test. | Realtime heartbeat |
 | 1.11.0 | 2026-11-26 | Realtime (Supabase Broadcast) cho `live-summary` + hàng đợi thông báo, polling dự phòng; không báo job đồng bộ/phiếu hỗ trợ. | Realtime cho Admin |
 | 1.10.0 | 2026-11-17 | Báo đơn mới bằng polling `live-summary`, badge menu, `OrderLiveWatcher`. | Thông báo đơn hàng cho CSKH |

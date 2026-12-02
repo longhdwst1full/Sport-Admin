@@ -30,6 +30,7 @@ function operationOverrides(domain: string): Record<string, OperationOverride> {
       cancelAdminOrder: withOptions,
       cancelAdminOrderAfterFailedDelivery: withOptions,
       completeAdminOrder: withOptions,
+      changeAdminOrderFulfillmentLocation: withOptions,
     };
   }
   if (domain === 'payments') {

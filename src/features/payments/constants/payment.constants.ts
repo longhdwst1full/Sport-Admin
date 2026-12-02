@@ -39,3 +39,6 @@ export const paymentMethodOptions = toOptions(labelledPaymentMethods);
 
 export { moneyFormatter } from '@/lib/format/money';
 
+
+/** Khớp `PAYMENT_BANK_STATEMENT_NOTE_MIN_LENGTH` phía API: ghi chú khi xác nhận chuyển khoản không có ảnh. */
+export const BANK_STATEMENT_NOTE_MIN_LENGTH = 5;

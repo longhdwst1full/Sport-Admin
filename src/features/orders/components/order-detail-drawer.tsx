@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Drawer } from 'antd';
 import { useCan } from '@/core/auth/permissions';
 import { useGetAdminOrder } from '@/generated/api/orders/orders';
@@ -7,14 +7,21 @@ import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
 import { DRAWER_WIDTH, useConfirmWithReason } from '@/foundation/overlay';
 import { OrderReturnPanel } from '@/features/returns';
 import { PrintableOrderReceipt } from '@/features/receipt';
+import { PaymentConfirmByOrderDialog } from '@/features/payments';
 import { orderActionCopy } from '../constants/order.constants';
 import { useOrderAction } from '../hooks/use-order-action';
-import { getOrderActionAvailability, type OrderAction } from '../model/order-actions.policy';
+import {
+  canChangeFulfillmentLocation,
+  canConfirmOrderPayment,
+  getOrderActionAvailability,
+  type OrderAction,
+} from '../model/order-actions.policy';
 import { toOrderDetailView } from '../model/order.mapper';
 import { OrderActionConfirmation } from './order-action-confirmation';
 import { OrderActionFooter } from './order-action-footer';
 import { OrderDetailHeader } from './order-detail-header';
 import { OrderFailedDeliveryCancelSummary } from './order-failed-delivery-cancel-summary';
+import { OrderFulfillmentLocationDialog } from './order-fulfillment-location-dialog';
 import { OrderItemsCard } from './order-items-card';
 import { OrderPaymentCard } from './order-payment-card';
 import { OrderRecipientCard } from './order-recipient-card';
@@ -46,6 +53,11 @@ export function OrderDetailDrawer({
   const orderAction = useOrderAction(order);
   const availability = getOrderActionAvailability(order, canManage);
   const confirmWithReason = useConfirmWithReason();
+  const [locationDialogOpen, setLocationDialogOpen] = useState(false);
+  const locationChangeable = canChangeFulfillmentLocation(order, canManage);
+  const canConfirm = useCan('payment.confirm');
+  const [paymentConfirmOpen, setPaymentConfirmOpen] = useState(false);
+  const paymentConfirmable = canConfirmOrderPayment(order, canConfirm);
 
   // UX: huỷ sau giao thất bại cần hiện trạng thái hiện tại + hệ quả hoàn tiền nên dùng hộp riêng;
   // các lệnh khác giữ `OrderActionConfirmation`.
@@ -103,7 +115,12 @@ export function OrderDetailDrawer({
           <div className="flex-1 p-6 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <OrderRecipientCard recipient={view.recipient} />
-              <OrderPaymentCard order={view} renderShipmentStatus={renderShipmentStatus} />
+              <OrderPaymentCard
+                order={view}
+                renderShipmentStatus={renderShipmentStatus}
+                onChangeFulfillmentLocation={locationChangeable ? () => setLocationDialogOpen(true) : undefined}
+                onConfirmPayment={paymentConfirmable ? () => setPaymentConfirmOpen(true) : undefined}
+              />
             </div>
             <OrderItemsCard items={view.items} totals={view.totals} />
             <OrderStatusHistoryCard history={view.history} />
@@ -126,6 +143,16 @@ export function OrderDetailDrawer({
         onCancel={orderAction.close}
         onConfirm={orderAction.submit}
       />
+      {locationDialogOpen && view && (
+        <OrderFulfillmentLocationDialog
+          orderId={view.id}
+          orderNo={view.orderNo}
+          onClose={() => setLocationDialogOpen(false)}
+        />
+      )}
+      {paymentConfirmOpen && view && (
+        <PaymentConfirmByOrderDialog orderId={view.id} onClose={() => setPaymentConfirmOpen(false)} />
+      )}
       <PrintableOrderReceipt order={order} />
     </Drawer>
   );
