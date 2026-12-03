@@ -63,10 +63,12 @@ export interface ReportQueryState {
 export type KpiKey =
   | 'netRevenue'
   | 'expectedRevenue'
+  | 'inProgressRevenue'
+  | 'shippingCollected'
   | 'ordersToday'
   | 'awaitingFulfillment'
   | 'lowStock';
-export type KpiTone = 'brand' | 'blue' | 'violet' | 'amber' | 'rose';
+export type KpiTone = 'brand' | 'blue' | 'violet' | 'amber' | 'rose' | 'slate';
 export type KpiStatus = 'ready' | 'loading' | 'error' | 'denied';
 
 export interface KpiCard {
@@ -92,7 +94,9 @@ export interface KpiCard {
  * - `ordersToday` = đơn đặt từ 0 giờ hôm nay theo giờ Việt Nam (khớp `ordersToday` của tổng quan).
  * Chỉ truyền mốc "từ", không truyền mốc "đến": con số được tính tại thời điểm tải, đơn mới sau đó vẫn thuộc kỳ.
  */
-export function toKpiLinks(range: ReportRange, now: Date): Record<KpiKey, string> {
+// `inProgressRevenue` (CONFIRMED..SHIPPED theo placedAt) và `shippingCollected` không có bộ lọc danh sách đơn
+// khớp đúng tập số liệu, nên thẻ không có liên kết thay vì dẫn tới một danh sách lệch số.
+export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey, string>> {
   const [year, month, day] = vietnamDateParts(now.toISOString());
   const startOfToday = new Date(Date.UTC(year, month - 1, day) - VIETNAM_OFFSET_MS).toISOString();
   const query = (params: Record<string, string>) => `/orders?${new URLSearchParams(params).toString()}`;
@@ -347,6 +351,26 @@ export function toKpiCards({ granularity, revenue, overview, inventory }: KpiInp
       (data) => ({
         value: formatMoney(data?.expectedRevenue ?? 0),
         hint: `${data?.expectedOrderCount ?? 0} đơn đã giao, chờ hoàn tất`,
+      }),
+    ),
+    // CONTRACT: đơn đã xác nhận tới đang giao (đặt trong kỳ), chưa tính vào doanh thu thuần hay dự thu.
+    kpi(
+      revenue,
+      DENIED_HINT.revenue,
+      { key: 'inProgressRevenue', label: 'Đơn đang xử lý', period: revenuePeriod, tone: 'blue' },
+      (data) => ({
+        value: formatMoney(data?.inProgressRevenue ?? 0),
+        hint: 'Tiền hàng đơn đã xác nhận tới đang giao',
+      }),
+    ),
+    // CONTRACT: doanh thu đã loại phí ship; thẻ này cho thấy phí ship khách trả của đơn hoàn tất để đối chiếu tiền thu.
+    kpi(
+      revenue,
+      DENIED_HINT.revenue,
+      { key: 'shippingCollected', label: 'Phí ship đã thu', period: revenuePeriod, tone: 'slate' },
+      (data) => ({
+        value: formatMoney(data?.shippingCollected ?? 0),
+        hint: 'Phí vận chuyển của đơn hoàn tất, không tính vào doanh thu',
       }),
     ),
     kpi(

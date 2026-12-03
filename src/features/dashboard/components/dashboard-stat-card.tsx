@@ -10,6 +10,7 @@ const TONE_CLASSES: Record<KpiTone, { accent: string; icon: string }> = {
   violet: { accent: 'bg-violet-500', icon: 'bg-violet-50 text-violet-700 ring-violet-100' },
   amber: { accent: 'bg-amber-500', icon: 'bg-amber-50 text-amber-700 ring-amber-100' },
   rose: { accent: 'bg-rose-500', icon: 'bg-rose-50 text-rose-700 ring-rose-100' },
+  slate: { accent: 'bg-slate-500', icon: 'bg-slate-50 text-slate-700 ring-slate-100' },
 };
 
 interface DashboardStatCardProps {

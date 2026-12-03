@@ -141,7 +141,7 @@ describe('dashboard.mapper', () => {
         inventory: { allowed: false, data: undefined, state: pending },
       }),
     );
-    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—']);
+    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—', '—', '—']);
     expect(cards.every((card) => card.status === 'denied')).toBe(true);
     expect(cards[0].hint).toBe('Cần quyền xem doanh thu');
   });
@@ -161,15 +161,35 @@ describe('dashboard.mapper', () => {
     expect(cards.map((card) => card.status)).toEqual([
       'loading',
       'loading',
+      'loading',
+      'loading',
       'ready',
       'ready',
       'ready',
     ]);
-    expect(cards[4]).toMatchObject({
+    expect(cards[6]).toMatchObject({
       value: '7',
       hint: 'Chưa gồm 4 dòng tồn (SKU × kho) đã hết hàng',
     });
     expect(cards[0]).toMatchObject({ label: 'Doanh thu thuần', period: '12 tháng gần nhất' });
+  });
+
+  it('toKpiCards hiện phí ship đã thu và đơn đang xử lý từ báo cáo doanh thu', () => {
+    const cards = toKpiCards(
+      kpiInput({
+        revenue: {
+          allowed: true,
+          data: { inProgressRevenue: '1200000.00', shippingCollected: '45000.00' } as never,
+          state: idle,
+        },
+      }),
+    );
+    expect(cards.map((card) => card.key)).toEqual([
+      'netRevenue', 'expectedRevenue', 'inProgressRevenue', 'shippingCollected', 'ordersToday', 'awaitingFulfillment', 'lowStock',
+    ]);
+    expect(cards[2]).toMatchObject({ label: 'Đơn đang xử lý', status: 'ready' });
+    expect(cards[3]).toMatchObject({ label: 'Phí ship đã thu', status: 'ready' });
+    expect(cards[3].value).toMatch(/45/);
   });
 
   it('toKpiCards hiện lỗi thay vì số 0 khi tải thất bại', () => {
@@ -179,7 +199,7 @@ describe('dashboard.mapper', () => {
         inventory: { allowed: true, data: undefined, state: { ...idle, isError: true, retry } },
       }),
     );
-    expect(cards[4]).toMatchObject({
+    expect(cards[6]).toMatchObject({
       status: 'error',
       value: '—',
       hint: 'Không tải được số liệu',
