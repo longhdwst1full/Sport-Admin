@@ -219,7 +219,7 @@ describe('toKpiLinks', () => {
   });
 
   it('doanh thu = đơn COMPLETED hoàn tất từ đầu kỳ; dự thu = đúng DELIVERED đặt từ đầu kỳ', () => {
-    const params = (path: string) => new URL(path, 'http://x').searchParams;
+    const params = (path: string | undefined) => new URL(path ?? '', 'http://x').searchParams;
     expect(params(links.netRevenue).get('orderStatus')).toBe('COMPLETED');
     expect(params(links.netRevenue).get('completedFrom')).toBe(range.from);
     expect(params(links.expectedRevenue).get('orderStatus')).toBe('DELIVERED');
@@ -227,6 +227,6 @@ describe('toKpiLinks', () => {
   });
 
   it('đơn hôm nay bắt đầu từ 0 giờ Việt Nam (17:00 UTC hôm trước)', () => {
-    expect(new URL(links.ordersToday, 'http://x').searchParams.get('placedFrom')).toBe('2026-11-28T17:00:00.000Z');
+    expect(new URL(links.ordersToday ?? '', 'http://x').searchParams.get('placedFrom')).toBe('2026-11-28T17:00:00.000Z');
   });
 });
