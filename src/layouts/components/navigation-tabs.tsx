@@ -21,6 +21,9 @@ import {
   openNavigationTab,
 } from '@/app/store/layout.slice';
 
+const TAB_CONTROL_BTN_CLASS =
+  'flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-transparent text-slate-500 transition-all duration-150 hover:border-slate-300/80 hover:bg-white hover:text-slate-900 hover:shadow-xs active:scale-95';
+
 interface NavigationTabsProps {
   navigationItems: NavigationItem[];
 }
@@ -178,27 +181,17 @@ export function NavigationTabs({ navigationItems }: NavigationTabsProps) {
 
   return (
     <div className="flex min-w-0 flex-1 items-stretch">
-      {/* Navigation Arrows < > */}
+      {/* Previous Tab Arrow "<" */}
       {visibleTabs.length > 1 && (
-        <div className="flex items-center gap-1 shrink-0 px-2 self-center">
+        <div className="flex shrink-0 items-center self-center pl-2 pr-1">
           <Tooltip title="Tab trước">
             <button
               type="button"
               aria-label="Tab trước"
               onClick={handlePrevTab}
-              className="flex size-7.5 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 hover:border-slate-300/80 hover:shadow-xs border border-transparent active:scale-95 transition-all duration-150"
+              className={TAB_CONTROL_BTN_CLASS}
             >
               <LeftOutlined className="text-[11px]" />
-            </button>
-          </Tooltip>
-          <Tooltip title="Tab sau">
-            <button
-              type="button"
-              aria-label="Tab sau"
-              onClick={handleNextTab}
-              className="flex size-7.5 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 hover:border-slate-300/80 hover:shadow-xs border border-transparent active:scale-95 transition-all duration-150"
-            >
-              <RightOutlined className="text-[11px]" />
             </button>
           </Tooltip>
         </div>
@@ -283,17 +276,32 @@ export function NavigationTabs({ navigationItems }: NavigationTabsProps) {
         })}
       </div>
 
-      {/* Overflow Ellipsis Button "..." */}
-      <Dropdown menu={moreMenu} trigger={['click']} placement="bottomRight" overlayClassName="min-w-[220px]">
-        <button
-          type="button"
-          aria-label="Danh sách tab & tùy chọn đóng tab"
-          className="flex size-7.5 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-white hover:text-slate-900 hover:border-slate-300/80 hover:shadow-xs border border-transparent active:scale-95 transition-all duration-150 self-center mr-2 ml-1.5"
-          title="Tất cả tab đang mở (...)"
-        >
-          <EllipsisOutlined className="text-base" />
-        </button>
-      </Dropdown>
+      {/* Right Controls: Next Tab ">" and Overflow Ellipsis "..." */}
+      <div className="flex shrink-0 items-center gap-1 self-center pl-1.5 pr-2">
+        {visibleTabs.length > 1 && (
+          <Tooltip title="Tab sau">
+            <button
+              type="button"
+              aria-label="Tab sau"
+              onClick={handleNextTab}
+              className={TAB_CONTROL_BTN_CLASS}
+            >
+              <RightOutlined className="text-[11px]" />
+            </button>
+          </Tooltip>
+        )}
+
+        <Dropdown menu={moreMenu} trigger={['click']} placement="bottomRight" overlayClassName="min-w-[220px]">
+          <button
+            type="button"
+            aria-label="Danh sách tab & tùy chọn đóng tab"
+            className={TAB_CONTROL_BTN_CLASS}
+            title="Tất cả tab đang mở (...)"
+          >
+            <EllipsisOutlined className="text-base" />
+          </button>
+        </Dropdown>
+      </div>
     </div>
   );
 }
