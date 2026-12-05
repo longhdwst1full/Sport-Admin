@@ -36,6 +36,23 @@ export function DashboardKpiSection({
 }) {
   // Link tính theo kỳ đang xem; `range.from` đổi thì link đổi, "hôm nay" chốt theo lúc range được tạo.
   const links = useMemo(() => toKpiLinks(range, new Date(range.to)), [range]);
+  // UX: Tách 7 thẻ KPI thành 2 hàng (4 thẻ doanh thu/đơn kỳ + 3 thẻ vận hành hiện tại) thay vì dồn 7 cột
+  // trên màn hình rộng làm chữ chú thích và nút "Xem chi tiết" bị cắt ngắn.
+  const rows = useMemo(() => {
+    const primary = cards.slice(0, 4);
+    const secondary = cards.slice(4);
+    const groups = [{ id: 'primary', items: primary, columnsClass: 'lg:grid-cols-4', offset: 0 }];
+    if (secondary.length > 0) {
+      groups.push({
+        id: 'secondary',
+        items: secondary,
+        columnsClass: secondary.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+        offset: primary.length,
+      });
+    }
+    return groups;
+  }, [cards]);
+
   return (
     <section aria-labelledby="dashboard-summary-title">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -53,15 +70,23 @@ export function DashboardKpiSection({
           />
         )}
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
-        {cards.map(({ key, ...card }, index) => (
+      <div className="space-y-4">
+        {rows.map((row) => (
           <div
-            key={key}
-            className="dctd-card-enter"
-            // Thẻ hiện lần lượt thay vì bật cùng lúc; đủ nhanh để không thành thời gian chờ.
-            style={{ animationDelay: `${index * 60}ms` }}
+            key={row.id}
+            data-testid={`dashboard-kpi-row-${row.id}`}
+            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${row.columnsClass}`}
           >
-            <DashboardStatCard {...card} icon={KPI_ICONS[key]} href={links[key]} />
+            {row.items.map(({ key, ...card }, index) => (
+              <div
+                key={key}
+                className="dctd-card-enter"
+                // Thẻ hiện lần lượt thay vì bật cùng lúc; đủ nhanh để không thành thời gian chờ.
+                style={{ animationDelay: `${(row.offset + index) * 60}ms` }}
+              >
+                <DashboardStatCard {...card} icon={KPI_ICONS[key]} href={links[key]} />
+              </div>
+            ))}
           </div>
         ))}
       </div>
