@@ -1,10 +1,10 @@
 # Content — maintenance note
 
-> **Document version:** 3.15.1
+> **Document version:** 3.16.0
 >
-> **Last updated:** 2026-11-16
+> **Last updated:** 2026-12-05
 >
-> **Change summary:** Kết nối TikTok chỉ điều hướng tới `authorizeUrl` http(s) (`toSafeExternalUrl`).
+> **Change summary:** `deleteAdminPost` (204) xoá HẲN bài website kể cả bài đã đăng Facebook (nút "Xoá hẳn", xác nhận nêu rõ); chi tiết bài có khung xem trước cách ly (`PostContentPreview`, iframe `sandbox=""` + CSP) và hàng Liên kết (website qua `VITE_STOREFRONT_URL`, Facebook). Trước đó: Kết nối TikTok chỉ điều hướng tới `authorizeUrl` http(s) (`toSafeExternalUrl`).
 > Trước đó: API-20261107-FACEBOOK-HARD-DELETE: Facebook delete trả 204, xóa cache detail và làm mới hai danh sách, đóng drawer đã xóa; cảnh báo xóa vĩnh viễn và giữ website/TikTok dùng chung.
 > Trước đó: Giữ chính sách dọn nguồn video Facebook; preview bài đã đăng mở liên kết Facebook và không tải nguồn Cloudinary đã dọn. CSP chỉ cho phép media từ self/blob/Cloudinary; nguồn lỗi có cảnh báo thay vì player trống.
 > Trước đó: Chi tiết bài mạng xã hội tự cập nhật mỗi 10s khi Facebook/TikTok đang đăng hoặc chưa rõ kết quả; dừng khi kết thúc hoặc tab bị ẩn. Không tự gọi lệnh đăng lại/đồng bộ.

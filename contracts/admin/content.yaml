@@ -222,6 +222,7 @@ paths:
       x-required-permissions:
         - cms.content.manage
     delete:
+      description: Xoá cứng bài và các bản đăng mạng xã hội. Bài đang lên Facebook được gỡ trên Page trước (cần quyền social.post.publish); bản TikTok còn sống → 409. Không khôi phục được; audit chỉ giữ metadata.
       operationId: deleteAdminPost
       parameters:
         - name: id
@@ -236,12 +237,8 @@ paths:
             schema:
               $ref: "#/components/schemas/ArchiveContentPostDto"
       responses:
-        "200":
-          description: ""
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ContentPostDto"
+        "204":
+          description: Post deleted
         "400":
           description: ""
           content:
@@ -274,7 +271,7 @@ paths:
                 $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
       security:
         - bearer: []
-      summary: Logically delete a content post by archiving it
+      summary: Permanently delete a website post (and its Facebook post) — nothing is kept
       tags:
         - Admin Content
       x-required-permissions:

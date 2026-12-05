@@ -93,7 +93,7 @@ export function ContentPage() {
   );
   const archivePost = useCallback(
     (row: SocialPostSummaryDto) =>
-      mutateArchive({ id: row.id, data: { expectedVersion: row.version, reason: 'Lưu trữ theo yêu cầu quản trị' } }),
+      mutateArchive({ id: row.id, data: { expectedVersion: row.version, reason: 'Xoá theo yêu cầu quản trị' } }),
     [mutateArchive],
   );
   const openWebsiteEditor = useCallback((post: SocialPostSummaryDto) => setWebsiteEditor({ open: true, post }), []);

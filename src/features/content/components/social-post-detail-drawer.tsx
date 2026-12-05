@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExportOutlined } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Empty, Image, Statistic, Tag, Typography } from 'antd';
 import { useCan } from '@/core/auth/permissions';
 import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
@@ -8,7 +9,6 @@ import { RefreshButton } from '@/foundation/table';
 import { useGetAdminSocialPost } from '@/generated/api/content/content';
 import { AnyContentPostType, FacebookPublicationStatus, SocialMediaDtoKind } from '@/generated/api/content/content.schemas';
 import { formatDateTime } from '@/lib/format/datetime';
-import { htmlToPlainText } from '@/shared/utils/plain-text-html';
 import {
   fbOriginLabels,
   fbPublishTypeLabels,
@@ -28,13 +28,18 @@ import {
   type SocialAction,
   type TikTokAction,
 } from '../model/social-actions.policy';
+import { websitePostUrl } from '../model/post-preview';
 import { socialCommandErrorMessage } from '../model/social-command-error';
 import { FacebookPermalink, FacebookVideoProcessingTag } from './facebook-publication-badges';
+import { PostContentPreview } from './post-content-preview';
 import { SocialActionModal, type SocialModalAction } from './social-action-modal';
 import { SocialPostEditorDrawer, type SocialEditorTarget } from './social-post-editor-drawer';
 import { TikTokPublicationSection } from './tiktok-publication-section';
 import { SocialVideoPreview } from './social-video-preview';
 import { IMAGE_FALLBACK_SRC } from '@/features/media';
+
+// CONFIG: domain storefront để dựng link "Xem trên website"; trống thì ẩn link (không đoán domain).
+const STOREFRONT_URL = import.meta.env.VITE_STOREFRONT_URL;
 
 const metricValue = (value: number | null | undefined) => (value == null ? '—' : value);
 
@@ -62,6 +67,7 @@ export function SocialPostDetailDrawer({ postId, onClose }: { postId: string; on
   const post = detail.data;
   const facebook = post?.facebook;
   const permalinkUrl = facebook?.permalinkUrl;
+  const websiteUrl = post ? websitePostUrl(post, STOREFRONT_URL) : undefined;
   const videoProcessing = facebook?.videoProcessing === true;
   const [pending, setPending] = useState<{ channel: SocialChannel; action: SocialModalAction }>();
   const [editor, setEditor] = useState<SocialEditorTarget>();
@@ -184,6 +190,18 @@ export function SocialPostDetailDrawer({ postId, onClose }: { postId: string; on
                 />
               )}
             </Descriptions.Item>
+            {(websiteUrl || permalinkUrl) && (
+              <Descriptions.Item label="Liên kết" span={2}>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {websiteUrl && (
+                    <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="text-xs">
+                      <ExportOutlined /> Xem trên website
+                    </a>
+                  )}
+                  {permalinkUrl && <FacebookPermalink url={permalinkUrl} />}
+                </div>
+              </Descriptions.Item>
+            )}
             {facebook ? (
               <>
                 <Descriptions.Item label="Facebook">
@@ -279,10 +297,16 @@ export function SocialPostDetailDrawer({ postId, onClose }: { postId: string; on
             />
           )}
 
-          <Typography.Title level={5}>Nội dung</Typography.Title>
-          <Typography.Paragraph className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm">
-            {htmlToPlainText(post.body) || <span className="text-slate-500">(trống)</span>}
-          </Typography.Paragraph>
+          <Typography.Title level={5}>Xem trước</Typography.Title>
+          <div className="mb-3">
+            <PostContentPreview
+              title={post.title}
+              excerpt={post.excerpt}
+              coverUrl={post.coverUrl}
+              body={post.body}
+              plainText={post.postType === AnyContentPostType.SOCIAL}
+            />
+          </div>
           <Typography.Paragraph type="secondary" className="text-xs">
             Cập nhật lần cuối {formatDateTime(post.updatedAt)}
           </Typography.Paragraph>

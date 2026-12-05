@@ -84,9 +84,9 @@ export function useContentPosts() {
     mutation: {
       onSuccess: async (_result, { id }) => {
         await invalidateLists(id);
-        void message.success('Đã lưu trữ bài viết và gỡ khỏi website.');
+        void message.success('Đã xoá hẳn bài viết.');
       },
-      onError: (error) => void message.error(getApiErrorMessage(error, 'Không thể lưu trữ bài viết.')),
+      onError: (error) => void message.error(getApiErrorMessage(error, 'Không thể xoá bài viết.')),
     },
   });
 

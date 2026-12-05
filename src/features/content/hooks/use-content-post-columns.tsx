@@ -8,6 +8,7 @@ import { col, TableActionButton } from '@/foundation/table';
 import {
   AnyContentPostType,
   ContentPostStatus,
+  FacebookPublicationStatus,
   type SocialPostSummaryDto,
 } from '@/generated/api/content/content.schemas';
 import { formatDate } from '@/lib/format/datetime';
@@ -218,20 +219,24 @@ export function useContentPostColumns(handlers: ContentPostColumnHandlers): Colu
                     disabled={archived}
                     onClick={() => openWebsiteEditor(row)}
                   />
+                  {/* UX: xoá hẳn, không khôi phục. Bài đang lên Facebook thì Facebook cũng bị xoá — nói rõ trong xác nhận. */}
                   <Popconfirm
-                    title="Lưu trữ bài viết này?"
-                    description="Bài viết sẽ được lưu trữ và không còn hiển thị trên website."
-                    okText="Lưu trữ"
+                    title="Xoá hẳn bài viết này?"
+                    description={
+                      row.facebook?.status === FacebookPublicationStatus.PUBLISHED ||
+                      row.facebook?.status === FacebookPublicationStatus.SCHEDULED
+                        ? 'Bài sẽ bị xoá vĩnh viễn, kể cả bài đã đăng trên Facebook. Không khôi phục được.'
+                        : 'Bài sẽ bị xoá vĩnh viễn và không khôi phục được.'
+                    }
+                    okText="Xoá hẳn"
                     cancelText="Huỷ"
                     okButtonProps={{ danger: true }}
-                    disabled={archived}
                     onConfirm={() => archive(row)}
                   >
                     <TableActionButton
-                      label={`Lưu trữ bài ${row.title}`}
+                      label={`Xoá hẳn bài ${row.title}`}
                       danger
                       icon={<DeleteOutlined />}
-                      disabled={archived}
                       loading={archivingId === row.id}
                     />
                   </Popconfirm>
