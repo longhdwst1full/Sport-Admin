@@ -28,7 +28,6 @@ function kpiInput(overrides: Partial<KpiInput> = {}): KpiInput {
     granularity: 'DAY',
     revenue: { allowed: true, data: undefined, state: idle },
     overview: { allowed: true, data: undefined, state: idle },
-    inventory: { allowed: true, data: undefined, state: idle },
     ...overrides,
   };
 }
@@ -138,10 +137,9 @@ describe('dashboard.mapper', () => {
       kpiInput({
         revenue: { allowed: false, data: undefined, state: pending },
         overview: { allowed: false, data: undefined, state: pending },
-        inventory: { allowed: false, data: undefined, state: pending },
       }),
     );
-    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—', '—', '—']);
+    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—', '—']);
     expect(cards.every((card) => card.status === 'denied')).toBe(true);
     expect(cards[0].hint).toBe('Cần quyền xem doanh thu');
   });
@@ -151,11 +149,6 @@ describe('dashboard.mapper', () => {
       kpiInput({
         granularity: 'MONTH',
         revenue: { allowed: true, data: undefined, state: { ...idle, isPending: true } },
-        inventory: {
-          allowed: true,
-          data: { trackedBalances: 1, outOfStock: 4, lowStock: 7, items: [] },
-          state: idle,
-        },
       }),
     );
     expect(cards.map((card) => card.status)).toEqual([
@@ -165,12 +158,7 @@ describe('dashboard.mapper', () => {
       'loading',
       'ready',
       'ready',
-      'ready',
     ]);
-    expect(cards[6]).toMatchObject({
-      value: '7',
-      hint: 'Chưa gồm 4 dòng tồn (SKU × kho) đã hết hàng',
-    });
     expect(cards[0]).toMatchObject({ label: 'Doanh thu thuần', period: '12 tháng gần nhất' });
   });
 
@@ -185,7 +173,7 @@ describe('dashboard.mapper', () => {
       }),
     );
     expect(cards.map((card) => card.key)).toEqual([
-      'netRevenue', 'expectedRevenue', 'inProgressRevenue', 'shippingCollected', 'ordersToday', 'awaitingFulfillment', 'lowStock',
+      'netRevenue', 'expectedRevenue', 'inProgressRevenue', 'shippingCollected', 'ordersToday', 'awaitingFulfillment',
     ]);
     expect(cards[2]).toMatchObject({ label: 'Đơn đang xử lý', status: 'ready' });
     expect(cards[3]).toMatchObject({ label: 'Phí ship đã thu', status: 'ready' });
@@ -196,10 +184,10 @@ describe('dashboard.mapper', () => {
     const retry = () => undefined;
     const cards = toKpiCards(
       kpiInput({
-        inventory: { allowed: true, data: undefined, state: { ...idle, isError: true, retry } },
+        overview: { allowed: true, data: undefined, state: { ...idle, isError: true, retry } },
       }),
     );
-    expect(cards[6]).toMatchObject({
+    expect(cards[4]).toMatchObject({
       status: 'error',
       value: '—',
       hint: 'Không tải được số liệu',
@@ -215,7 +203,6 @@ describe('toKpiLinks', () => {
 
   it('trỏ tới đúng bộ lọc tạo nên con số', () => {
     expect(links.awaitingFulfillment).toBe('/orders?status=AWAITING_SHIPMENT');
-    expect(links.lowStock).toBe('/inventory?tab=balances&balance.status=LOW_STOCK');
   });
 
   it('doanh thu = đơn COMPLETED hoàn tất từ đầu kỳ; dự thu = đúng DELIVERED đặt từ đầu kỳ', () => {
@@ -224,6 +211,12 @@ describe('toKpiLinks', () => {
     expect(params(links.netRevenue).get('completedFrom')).toBe(range.from);
     expect(params(links.expectedRevenue).get('orderStatus')).toBe('DELIVERED');
     expect(params(links.expectedRevenue).get('placedFrom')).toBe(range.from);
+  });
+
+  it('đơn đang xử lý = nhóm IN_PROGRESS đặt từ đầu kỳ (cùng tập trạng thái với báo cáo doanh thu)', () => {
+    const params = new URL(links.inProgressRevenue ?? '', 'http://x').searchParams;
+    expect(params.get('status')).toBe('IN_PROGRESS');
+    expect(params.get('placedFrom')).toBe(range.from);
   });
 
   it('đơn hôm nay bắt đầu từ 0 giờ Việt Nam (17:00 UTC hôm trước)', () => {

@@ -295,7 +295,7 @@ paths:
         - name: statusGroup
           required: false
           in: query
-          description: Nhóm trạng thái cho các tab màn quản lý đơn hàng. AWAITING_SHIPMENT = CONFIRMED|PICKING|PACKED (đơn chờ giao, khớp KPI ordersAwaitingFulfillment của báo cáo tổng quan).
+          description: Nhóm trạng thái cho các tab màn quản lý đơn hàng. AWAITING_SHIPMENT = CONFIRMED|PICKING|PACKED (đơn chờ giao, khớp KPI ordersAwaitingFulfillment của báo cáo tổng quan). IN_PROGRESS = CONFIRMED|PICKING|PACKED|SHIPPED (khớp inProgressRevenue của báo cáo doanh thu).
           schema:
             $ref: "#/components/schemas/OrderStatusGroup"
         - name: status
@@ -724,6 +724,9 @@ components:
         paymentsAwaitingReview:
           type: number
           description: Đơn có ảnh chuyển khoản đang chờ đối soát
+        ordersInTransit:
+          type: number
+          description: "Đơn đang vận chuyển (nhóm IN_TRANSIT: đang soạn, đã đóng gói, đã bàn giao vận chuyển)"
         latestWebOrder:
           nullable: true
           description: Đơn web mới nhất; Admin so `id` với lần trước để báo đơn mới
@@ -737,6 +740,7 @@ components:
         - ordersToday
         - pendingConfirmation
         - paymentsAwaitingReview
+        - ordersInTransit
         - latestWebOrder
         - serverTime
     ChangeOrderFulfillmentLocationCommandDto:
@@ -1206,6 +1210,7 @@ components:
         - IN_TRANSIT
         - DELIVERED
         - AWAITING_SHIPMENT
+        - IN_PROGRESS
     OrderStatusHistoryDto:
       type: object
       properties:

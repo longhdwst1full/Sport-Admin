@@ -1,5 +1,4 @@
 import {
-  AlertOutlined,
   CarOutlined,
   DollarOutlined,
   SyncOutlined,
@@ -20,7 +19,6 @@ const KPI_ICONS: Record<KpiKey, ReactNode> = {
   shippingCollected: <CarOutlined />,
   ordersToday: <ShoppingCartOutlined />,
   awaitingFulfillment: <TruckOutlined />,
-  lowStock: <AlertOutlined />,
 };
 
 const EMPTY_PARAMS = {};
@@ -36,7 +34,7 @@ export function DashboardKpiSection({
 }) {
   // Link tính theo kỳ đang xem; `range.from` đổi thì link đổi, "hôm nay" chốt theo lúc range được tạo.
   const links = useMemo(() => toKpiLinks(range, new Date(range.to)), [range]);
-  // UX: Tách 7 thẻ KPI thành 2 hàng (4 thẻ doanh thu/đơn kỳ + 3 thẻ vận hành hiện tại) thay vì dồn 7 cột
+  // UX: Tách 6 thẻ KPI thành 2 hàng (4 thẻ doanh thu/đơn kỳ + 2 thẻ vận hành hiện tại) thay vì dồn 7 cột
   // trên màn hình rộng làm chữ chú thích và nút "Xem chi tiết" bị cắt ngắn.
   const rows = useMemo(() => {
     const primary = cards.slice(0, 4);
@@ -46,7 +44,7 @@ export function DashboardKpiSection({
       groups.push({
         id: 'secondary',
         items: secondary,
-        columnsClass: secondary.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+        columnsClass: secondary.length === 3 ? 'lg:grid-cols-3' : secondary.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-4',
         offset: primary.length,
       });
     }

@@ -4,7 +4,7 @@
 >
 > **Last updated:** 2026-12-03
 >
-> **Change summary:** Thêm 2 thẻ KPI từ báo cáo doanh thu: "Đơn đang xử lý" (`inProgressRevenue`, tiền hàng đơn CONFIRMED..SHIPPED đặt trong kỳ) và "Phí ship đã thu" (`shippingCollected`, phí ship đơn hoàn tất, không tính vào doanh thu). Hai thẻ không có link vì danh sách đơn không có bộ lọc khớp đúng tập số liệu. Giữ tên "Dự thu". Trước đó: Thêm biểu đồ nhiều đường "Doanh thu theo chi nhánh" (`BranchRevenueTrendCard`, `toBranchTrend` đọc `branchSeries`): doanh thu thuần từng chi nhánh theo kỳ, tối đa 6 chi nhánh, kỳ trống điền 0; doanh thu đã tách phí ship. Trước đó: Link KPI lọc đúng tập tạo nên con số: Doanh thu thuần = `/orders?orderStatus=COMPLETED&completedFrom=<đầu kỳ>`, Dự thu = `orderStatus=DELIVERED&placedFrom=<đầu kỳ>` (không dùng nhóm DELIVERED vì gồm cả COMPLETED), Đơn hôm nay = `placedFrom=<0h VN>`; tính bằng `toKpiLinks(range, now)`. Trước đó: Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
+> **Change summary:** Thẻ "Đơn đang xử lý" có link sang danh sách đơn lọc theo nhóm IN_PROGRESS + mốc đầu kỳ; bỏ thẻ "Tồn dưới ngưỡng" (còn 6 thẻ KPI). Trước đó: Thêm 2 thẻ KPI từ báo cáo doanh thu: "Đơn đang xử lý" (`inProgressRevenue`, tiền hàng đơn CONFIRMED..SHIPPED đặt trong kỳ) và "Phí ship đã thu" (`shippingCollected`, phí ship đơn hoàn tất, không tính vào doanh thu). Hai thẻ không có link vì danh sách đơn không có bộ lọc khớp đúng tập số liệu. Giữ tên "Dự thu". Trước đó: Thêm biểu đồ nhiều đường "Doanh thu theo chi nhánh" (`BranchRevenueTrendCard`, `toBranchTrend` đọc `branchSeries`): doanh thu thuần từng chi nhánh theo kỳ, tối đa 6 chi nhánh, kỳ trống điền 0; doanh thu đã tách phí ship. Trước đó: Link KPI lọc đúng tập tạo nên con số: Doanh thu thuần = `/orders?orderStatus=COMPLETED&completedFrom=<đầu kỳ>`, Dự thu = `orderStatus=DELIVERED&placedFrom=<đầu kỳ>` (không dùng nhóm DELIVERED vì gồm cả COMPLETED), Đơn hôm nay = `placedFrom=<0h VN>`; tính bằng `toKpiLinks(range, now)`. Trước đó: Link KPI khớp con số: "Đơn đang chờ giao" = `statusGroup=AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED), "Tồn dưới ngưỡng" = `LOW_STOCK` (không gồm hết hàng). Trước đó: Vỏ thẻ + chuỗi trạng thái dùng chung (`DashboardCard`/`CardStateBody`); KPI hiện lỗi thay vì 0; chuỗi kỳ điền kỳ trống theo giờ VN; bộ chọn kỳ chuyển lên hero.
 
 ## Trình bày
 
@@ -18,7 +18,7 @@
   rỗng khi Backend không có điểm nào để thẻ hiện empty state.
 - `KPI_LINKS` phải trỏ tới đúng bộ lọc mà API dùng để đếm (cùng phạm vi chi nhánh):
   `awaitingFulfillment` → `/orders?status=AWAITING_SHIPMENT` (API đếm `ORDER_STATUS_BY_GROUP.AWAITING_SHIPMENT`),
-  `lowStock` → `balance.status=LOW_STOCK` (API đếm bằng `classifyInventoryBalance`, dòng hết hàng nằm ở `outOfStock`).
+  `inProgressRevenue` → `/orders?status=IN_PROGRESS&placedFrom=<đầu kỳ>` (nhóm IN_PROGRESS = CONFIRMED|PICKING|PACKED|SHIPPED, cùng tập với `ReportingService.revenue`). Thẻ "Tồn dưới ngưỡng" đã bỏ khỏi tổng quan; báo cáo hàng cần nhập vẫn tải được ở nút "Tải hàng cần nhập".
   Quyết định 2026-10-17: "chờ giao" = đã xác nhận/đang soạn-đóng gói, chưa bàn giao vận chuyển; đơn SHIPPED,
   giao thất bại hay chờ xác nhận không tính.
 - Donut trạng thái tối đa `CHART_COLORS.length` lát; phần đuôi gộp "Khác". Chú giải là HTML (số + %).

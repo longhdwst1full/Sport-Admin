@@ -32,6 +32,7 @@ export const orderTabs: Array<{
  */
 export const orderFilterOnlyTabs: Partial<Record<OrderStatusGroup, string>> = {
   AWAITING_SHIPMENT: 'Chờ giao (đã xác nhận, chưa xuất kho)',
+  IN_PROGRESS: 'Đang xử lý (đã xác nhận tới đang giao)',
 };
 
 // Nhãn/tone trạng thái đơn nằm ở `order-status` để payments dùng chung mà không tạo vòng orders ⇄ payments.

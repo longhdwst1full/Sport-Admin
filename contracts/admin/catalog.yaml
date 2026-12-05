@@ -3519,6 +3519,7 @@ components:
         description:
           type: string
           nullable: true
+          maxLength: 200000
         expectedVersion:
           type: number
           minimum: 0

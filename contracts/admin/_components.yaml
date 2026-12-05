@@ -221,6 +221,11 @@ components:
           type: boolean
           enum:
             - false
+        transformation:
+          type: string
+          nullable: true
+          example: c_limit,w_2560,h_2560
+          description: "Ảnh: incoming transformation đã ký (thu nhỏ ảnh quá cạnh 2560 px). Khác null thì PHẢI gửi trường `transformation` nguyên văn cùng các tham số khác, nếu không Cloudinary từ chối chữ ký; null thì không gửi. Video: luôn null."
         eager:
           type: string
           nullable: true
@@ -251,6 +256,7 @@ components:
         - maxBytes
         - overwrite
         - uniqueFilename
+        - transformation
         - eager
         - eagerAsync
         - chunkSizeBytes

@@ -7,6 +7,7 @@ import {
   PhoneOutlined,
   PlusOutlined,
   SettingOutlined,
+  CarOutlined,
   ShoppingCartOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -125,6 +126,14 @@ export function OrdersPage() {
             value: summary?.ordersToday ?? '—',
             icon: <ShoppingCartOutlined />,
             tone: 'blue',
+          },
+          {
+            key: 'in-transit',
+            label: 'Đang vận chuyển',
+            value: summary?.ordersInTransit ?? '—',
+            icon: <CarOutlined />,
+            tone: 'green',
+            hint: 'Đang soạn, đóng gói hoặc đã bàn giao vận chuyển',
           },
           {
             key: 'pending',

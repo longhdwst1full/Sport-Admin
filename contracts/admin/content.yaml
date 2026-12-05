@@ -2954,14 +2954,17 @@ components:
             - $ref: "#/components/schemas/ContentPostType"
         title:
           type: string
+          maxLength: 255
         slug:
           type: string
           description: Đường dẫn bài viết. Bỏ trống để backend sinh từ tiêu đề.
           example: huong-dan-chon-ta-tay
         excerpt:
           type: string
+          maxLength: 2000
         body:
           type: string
+          maxLength: 200000
         coverUrl:
           type: string
           format: uri
@@ -4213,12 +4216,16 @@ components:
           description: Version bài viết mà Admin đang xem
         title:
           type: string
+          maxLength: 255
         slug:
           type: string
+          maxLength: 255
         excerpt:
           type: string
+          maxLength: 2000
         body:
           type: string
+          maxLength: 200000
         coverUrl:
           type: string
           format: uri

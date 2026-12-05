@@ -128,7 +128,7 @@ components:
         branchName:
           type: string
         paymentMethod:
-          description: Checkout mới từ Storefront chỉ có COD/VNPAY; BANK_TRANSFER chỉ xuất hiện ở báo giá cũ.
+          description: "Checkout từ Storefront: COD/VNPAY/BANK_TRANSFER (QR SePay)."
           allOf:
             - $ref: "#/components/schemas/CheckoutQuotePaymentMethod"
         shippingMethod:
@@ -262,7 +262,7 @@ components:
         branchName:
           type: string
         paymentMethod:
-          description: Checkout mới từ Storefront chỉ có COD/VNPAY; BANK_TRANSFER chỉ xuất hiện ở báo giá cũ.
+          description: "Checkout từ Storefront: COD/VNPAY/BANK_TRANSFER (QR SePay)."
           allOf:
             - $ref: "#/components/schemas/CheckoutQuotePaymentMethod"
         shippingMethod:
@@ -360,7 +360,7 @@ components:
         - BANK_TRANSFER
         - COD
         - VNPAY
-      description: Checkout mới từ Storefront chỉ có COD/VNPAY; BANK_TRANSFER chỉ xuất hiện ở báo giá cũ.
+      description: "Checkout từ Storefront: COD/VNPAY/BANK_TRANSFER (QR SePay)."
     CheckoutQuoteStatus:
       type: string
       enum:

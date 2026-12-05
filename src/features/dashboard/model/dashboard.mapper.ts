@@ -2,7 +2,6 @@ import { orderStatusPresentation } from '@/features/order-status';
 import { OrderStatusGroup, type OrderStatus } from '@/generated/api/orders/orders.schemas';
 import type {
   BranchRevenueSeriesDto,
-  InventoryReportDto,
   OrderStatusCountDto,
   OverviewReportDto,
   RevenuePointDto,
@@ -66,8 +65,7 @@ export type KpiKey =
   | 'inProgressRevenue'
   | 'shippingCollected'
   | 'ordersToday'
-  | 'awaitingFulfillment'
-  | 'lowStock';
+  | 'awaitingFulfillment';
 export type KpiTone = 'brand' | 'blue' | 'violet' | 'amber' | 'rose' | 'slate';
 export type KpiStatus = 'ready' | 'loading' | 'error' | 'denied';
 
@@ -86,7 +84,7 @@ export interface KpiCard {
 /**
  * Thẻ KPI → màn danh sách đã lọc sẵn đúng tập bản ghi tạo nên con số (cùng mốc cắt kỳ với API báo cáo).
  * CONTRACT:
- * - `awaitingFulfillment` = nhóm `AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED); `lowStock` = phân loại `LOW_STOCK`.
+ * - `awaitingFulfillment` = nhóm `AWAITING_SHIPMENT` (CONFIRMED|PICKING|PACKED).
  * - `netRevenue` = đơn `COMPLETED` hoàn tất từ đầu kỳ (cắt theo `completedAt`, như báo cáo doanh thu); phần đã
  *   hoàn tiền là khoản trừ riêng nên không thu hẹp danh sách này.
  * - `expectedRevenue` = đơn đúng trạng thái `DELIVERED` đặt từ đầu kỳ (cắt theo `placedAt`). Không dùng nhóm
@@ -94,8 +92,8 @@ export interface KpiCard {
  * - `ordersToday` = đơn đặt từ 0 giờ hôm nay theo giờ Việt Nam (khớp `ordersToday` của tổng quan).
  * Chỉ truyền mốc "từ", không truyền mốc "đến": con số được tính tại thời điểm tải, đơn mới sau đó vẫn thuộc kỳ.
  */
-// `inProgressRevenue` (CONFIRMED..SHIPPED theo placedAt) và `shippingCollected` không có bộ lọc danh sách đơn
-// khớp đúng tập số liệu, nên thẻ không có liên kết thay vì dẫn tới một danh sách lệch số.
+// `shippingCollected` không có bộ lọc danh sách đơn khớp đúng tập số liệu, nên thẻ không có liên kết thay vì
+// dẫn tới một danh sách lệch số.
 export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey, string>> {
   const [year, month, day] = vietnamDateParts(now.toISOString());
   const startOfToday = new Date(Date.UTC(year, month - 1, day) - VIETNAM_OFFSET_MS).toISOString();
@@ -105,7 +103,8 @@ export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey
     expectedRevenue: query({ orderStatus: 'DELIVERED', placedFrom: range.from }),
     ordersToday: query({ placedFrom: startOfToday }),
     awaitingFulfillment: `/orders?status=${OrderStatusGroup.AWAITING_SHIPMENT}`,
-    lowStock: '/inventory?tab=balances&balance.status=LOW_STOCK',
+    // Nhóm IN_PROGRESS = đúng tập trạng thái và mốc `placedAt` mà báo cáo doanh thu dùng cho `inProgressRevenue`.
+    inProgressRevenue: query({ status: OrderStatusGroup.IN_PROGRESS, placedFrom: range.from }),
   };
 }
 
@@ -297,13 +296,11 @@ export interface KpiInput {
   granularity: Granularity;
   revenue: KpiSource<RevenueReportDto>;
   overview: KpiSource<OverviewReportDto>;
-  inventory: KpiSource<InventoryReportDto>;
 }
 
 const DENIED_HINT = {
   revenue: 'Cần quyền xem doanh thu',
   overview: 'Cần quyền xem vận hành',
-  inventory: 'Cần quyền xem tồn kho',
 } as const;
 
 /**
@@ -330,7 +327,7 @@ function kpi<T>(
   return { ...base, ...read(source.data), status: 'ready' };
 }
 
-export function toKpiCards({ granularity, revenue, overview, inventory }: KpiInput): KpiCard[] {
+export function toKpiCards({ granularity, revenue, overview }: KpiInput): KpiCard[] {
   const revenuePeriod = PERIOD_DESCRIPTION[granularity];
   return [
     // Số chính là doanh thu thuần: hoàn tiền không đổi trạng thái đơn, nên con số gộp vẫn đếm cả
@@ -389,16 +386,6 @@ export function toKpiCards({ granularity, revenue, overview, inventory }: KpiInp
       (data) => ({
         value: String(data?.ordersAwaitingFulfillment ?? 0),
         hint: `${data?.ordersCancelledLast30Days ?? 0} đơn huỷ trong ${OVERVIEW_PERIOD}`,
-      }),
-    ),
-    // Backend đếm theo dòng tồn (SKU × kho); `lowStock` chỉ gồm dòng còn bán chạm/dưới ngưỡng, hết hàng tách riêng.
-    kpi(
-      inventory,
-      DENIED_HINT.inventory,
-      { key: 'lowStock', label: 'Tồn dưới ngưỡng', period: 'Hiện tại', tone: 'rose' },
-      (data) => ({
-        value: String(data?.lowStock ?? 0),
-        hint: `Chưa gồm ${data?.outOfStock ?? 0} dòng tồn (SKU × kho) đã hết hàng`,
       }),
     ),
   ];

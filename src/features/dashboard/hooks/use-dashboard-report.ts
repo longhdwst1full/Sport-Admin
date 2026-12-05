@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '@/core/auth/auth-context';
 import { useCan } from '@/core/auth/permissions';
 import {
-  useGetAdminReportInventory,
   useGetAdminReportOverview,
   useGetAdminReportRevenue,
   useGetAdminReportTopCustomers,
@@ -57,7 +56,6 @@ export function useDashboardReport() {
     { ...range, limit: TOP_LIST_LIMIT },
     { query: { enabled: canSeeRevenue } },
   );
-  const inventory = useGetAdminReportInventory({ query: { enabled: canSeeInventory } });
   const topProducts = useGetAdminReportTopProducts(
     { ...range, limit: TOP_LIST_LIMIT },
     { query: { enabled: canSeeRevenue } },
@@ -65,7 +63,6 @@ export function useDashboardReport() {
 
   const overviewState = useQueryState(overview);
   const revenueState = useQueryState(revenue);
-  const inventoryState = useQueryState(inventory);
   const topCustomersState = useQueryState(topCustomers);
   const topProductsState = useQueryState(topProducts);
 
@@ -75,19 +72,15 @@ export function useDashboardReport() {
         granularity,
         revenue: { allowed: canSeeRevenue, data: revenue.data, state: revenueState },
         overview: { allowed: canSeeOperation, data: overview.data, state: overviewState },
-        inventory: { allowed: canSeeInventory, data: inventory.data, state: inventoryState },
       }),
     [
       granularity,
       canSeeRevenue,
       canSeeOperation,
-      canSeeInventory,
       revenue.data,
       overview.data,
-      inventory.data,
       revenueState,
       overviewState,
-      inventoryState,
     ],
   );
   const revenueSeries = useMemo(
