@@ -41,22 +41,23 @@ export const movementPresentation: Record<InventoryMovementType, StatusPresentat
 };
 
 /**
- * Nhãn loại chứng từ của dòng sổ kho.
+ * Chứng từ gốc của dòng sổ kho: tên gọi dễ hiểu + câu giải thích vì sao tồn thay đổi.
  * CONTRACT: `InventoryMovementDto.referenceType` là string thô (chưa có enum trong OpenAPI); giá trị
  * thực lấy từ `INVENTORY_REFERENCE_TYPE` ở API. Mã lạ hiện "Chứng từ khác" thay vì mã tiếng Anh.
+ * `FULFILLMENT` hiện là "Đơn hàng" vì mã hiển thị là mã đơn (API tra từ phiếu giao vận).
  */
-const movementReferenceLabels: Record<string, string> = {
-  STOCK_ADJUSTMENT: 'Phiếu điều chỉnh',
-  STOCK_TRANSFER: 'Phiếu chuyển kho',
-  STOCKTAKE: 'Phiếu kiểm kê',
-  FULFILLMENT: 'Phiếu giao vận',
-  RETURN_REQUEST: 'Yêu cầu đổi trả',
-  GOODS_RECEIPT: 'Phiếu nhập hàng',
-  SUPPLIER_RETURN: 'Phiếu trả nhà cung cấp',
+const movementReferences: Record<string, { label: string; description: string }> = {
+  STOCK_ADJUSTMENT: { label: 'Phiếu điều chỉnh', description: 'Nhân viên chỉnh tồn thủ công' },
+  FULFILLMENT: { label: 'Đơn hàng', description: 'Xuất kho khi giao đơn cho khách' },
+  RETURN_REQUEST: { label: 'Phiếu đổi trả', description: 'Nhập lại hàng khách trả' },
+  GOODS_RECEIPT: { label: 'Phiếu nhập hàng', description: 'Nhập hàng từ nhà cung cấp' },
+  SUPPLIER_RETURN: { label: 'Phiếu trả nhà cung cấp', description: 'Trả hàng về nhà cung cấp' },
 };
 
-export const movementReferenceLabel = (referenceType: string) =>
-  movementReferenceLabels[referenceType] ?? 'Chứng từ khác';
+export const movementReferenceInfo = (referenceType: string) =>
+  movementReferences[referenceType] ?? { label: 'Chứng từ khác', description: '' };
+
+export const movementReferenceLabel = (referenceType: string) => movementReferenceInfo(referenceType).label;
 
 /**
  * Trạng thái phiếu điều chỉnh. CONTRACT: DTO khai `status: string`; API hiện chỉ trả `POSTED`

@@ -1,4 +1,4 @@
-import { AuditOutlined, InboxOutlined, PlusOutlined, SwapOutlined, UploadOutlined, WarningOutlined } from '@ant-design/icons';
+import { AuditOutlined, CheckCircleOutlined, InboxOutlined, PlusOutlined, UploadOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Tabs } from 'antd';
 import { useState } from 'react';
@@ -122,7 +122,7 @@ export function InventoryPage() {
             key: 'available',
             label: 'Có thể bán ngay',
             value: metrics.available,
-            icon: <SwapOutlined />,
+            icon: <CheckCircleOutlined />,
             tone: 'green',
             hint: 'Toàn bộ dòng khớp bộ lọc',
           },

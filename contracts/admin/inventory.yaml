@@ -498,6 +498,10 @@ components:
           type: string
         productName:
           type: string
+        imageUrl:
+          type: string
+          nullable: true
+          description: Ảnh thu nhỏ của SKU (ảnh riêng của biến thể, không có thì ảnh chính của sản phẩm); null khi chưa có ảnh
         onHand:
           type: number
         reserved:
@@ -596,6 +600,18 @@ components:
           type: string
         referenceId:
           type: string
+        referenceNo:
+          type: string
+          nullable: true
+          description: Số chứng từ nguồn (ADJ-…, RF…, mã phiếu nhập/trả); null khi không tra được
+        orderId:
+          type: string
+          nullable: true
+          description: Đơn hàng liên quan (chỉ với chứng từ giao vận) để mở chi tiết đơn
+        orderNo:
+          type: string
+          nullable: true
+          description: Mã đơn hàng liên quan (chỉ với chứng từ giao vận)
         reason:
           type: string
         createdBy:

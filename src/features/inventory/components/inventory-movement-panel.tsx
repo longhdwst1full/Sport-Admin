@@ -1,4 +1,7 @@
-import { Card, Select, Typography } from 'antd';
+import { QuestionCircleOutlined } from '@ant-design/icons';
+import { Card, Select, Tooltip, Typography } from 'antd';
+import { useMemo, useState } from 'react';
+import { OrderDetailDrawer } from '@/features/orders';
 import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
 import { SearchInput } from '@/foundation/inputs/search-input';
 import type { ColumnsType } from 'antd/es/table';
@@ -11,26 +14,42 @@ import {
 import { useListPageReset } from '@/shared/hooks/use-list-page-reset';
 import {
   movementPresentation,
-  movementReferenceLabel,
   movementTypeOptions,
 } from '../constants/inventory.constants';
 import { useCursorPages } from '../hooks/use-cursor-pages';
+import { MovementReferenceCell, type MovementReferenceActions } from './movement-reference-cell';
+import { StockAdjustmentDetailDrawer } from './stock-adjustment-detail-drawer';
 import { useTabUrlFilters } from '../hooks/use-tab-url-filters';
 import { useWarehouseOptions } from '../hooks/use-warehouse-options';
 
-const MOVEMENT_COLUMNS: ColumnsType<InventoryMovementDto> = [
+const movementColumns = (actions: MovementReferenceActions): ColumnsType<InventoryMovementDto> => [
   col.dateTime<InventoryMovementDto>('occurredAt', 'Thời điểm', { width: 180 }),
   { title: 'SKU', dataIndex: 'sku', width: 180, render: (value, row) => <div><strong>{value}</strong><div className="text-xs text-slate-500">{row.productName}</div></div> },
   col.text<InventoryMovementDto>('warehouseCode', 'Kho', { width: 150 }),
   col.status<InventoryMovementDto, InventoryMovementType>('movementType', 'Loại', movementPresentation, { width: 200 }),
   { title: 'Thay đổi', dataIndex: 'quantityDelta', align: 'right', width: 100, render: (value: number) => <Typography.Text type={value < 0 ? 'danger' : 'success'} strong>{value > 0 ? `+${value}` : value}</Typography.Text> },
   col.number<InventoryMovementDto>('balanceAfter', 'Tồn sau', { width: 100 }),
-  { title: 'Chứng từ', key: 'reference', width: 210, render: (_, row) => <div><Typography.Text code>{row.referenceId}</Typography.Text><div className="text-xs text-slate-500">{movementReferenceLabel(row.referenceType)}</div></div> },
+  {
+    title: (
+      <Tooltip title="Phiếu hoặc đơn hàng đã làm tồn kho thay đổi. Bấm vào số chứng từ để xem chi tiết.">
+        <span>Chứng từ gốc <QuestionCircleOutlined className="text-slate-400" /></span>
+      </Tooltip>
+    ),
+    key: 'reference',
+    width: 260,
+    render: (_, row) => <MovementReferenceCell row={row} actions={actions} />,
+  },
   { title: 'Lý do / người tạo', key: 'reason', render: (_, row) => <div>{row.reason}<div className="text-xs text-slate-500">{row.createdByDisplayName}</div></div> },
 ];
 
 export function InventoryMovementPanel() {
   const pages = useCursorPages();
+  const [adjustmentId, setAdjustmentId] = useState<string>();
+  const [orderId, setOrderId] = useState<string>();
+  const columns = useMemo(
+    () => movementColumns({ onOpenAdjustment: setAdjustmentId, onOpenOrder: setOrderId }),
+    [],
+  );
   // Sổ kho phân trang cursor nên chỉ bộ lọc nằm trên URL; cursor là vị trí đọc tạm thời.
   const filters = useTabUrlFilters('movement');
   const sku = filters.search;
@@ -65,14 +84,16 @@ export function InventoryMovementPanel() {
         dataSource={query.data?.items ?? []}
         pagination={false}
         locale={{ emptyText: 'Chưa có biến động kho phù hợp.' }}
-        scroll={{ x: 1290 }}
-        columns={MOVEMENT_COLUMNS}
+        scroll={{ x: 1340 }}
+        columns={columns}
       />
       <CursorPagination
         {...pages.bind(query.data?.nextCursor)}
         rowCount={query.data?.items.length ?? 0}
         loading={query.isFetching}
       />
+      <StockAdjustmentDetailDrawer id={adjustmentId} onClose={() => setAdjustmentId(undefined)} />
+      <OrderDetailDrawer orderId={orderId} onClose={() => setOrderId(undefined)} />
     </Card>
   );
 }

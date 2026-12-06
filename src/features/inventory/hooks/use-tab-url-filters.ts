@@ -6,8 +6,8 @@ import { useUrlFilters } from '@/shared/hooks/use-url-filters';
 type ParamValue = string | number | null | undefined;
 
 /**
- * Bộ lọc + trang của MỘT tab trên màn tồn kho, ghi lên URL với khoá có tiền tố (`transfer.q`,
- * `transfer.page`…) vì các tab cùng mount trên một màn — dùng chung `q`/`page` thì tab này đè tab kia.
+ * Bộ lọc + trang của MỘT tab trên màn tồn kho, ghi lên URL với khoá có tiền tố (`balance.q`,
+ * `balance.page`…) vì các tab cùng mount trên một màn — dùng chung `q`/`page` thì tab này đè tab kia.
  * Ô tìm giữ chữ đang gõ ở state cục bộ, hết debounce mới ghi URL; đổi bất kỳ bộ lọc nào thì xoá trang.
  */
 export function useTabUrlFilters(prefix: string) {

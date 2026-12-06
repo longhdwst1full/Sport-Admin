@@ -18,6 +18,8 @@ export interface NavigationItemData {
   group: NavigationGroup;
   /** Một hoặc nhiều quyền; có bất kỳ quyền nào là thấy mục này, khớp với `PermissionRoute`. */
   permission?: string | string[];
+  /** Tạm ẩn khỏi menu và danh sách menu theo vai trò; route vẫn tồn tại để bật lại bằng cách bỏ cờ này. */
+  hidden?: boolean;
 }
 
 export const NAVIGATION_GROUP_LABELS: Record<NavigationGroup, string> = {
@@ -29,7 +31,7 @@ export const NAVIGATION_GROUP_LABELS: Record<NavigationGroup, string> = {
   system: 'Quản trị hệ thống',
 };
 
-export const NAVIGATION_ITEMS_DATA: NavigationItemData[] = [
+const ALL_NAVIGATION_ITEMS_DATA: NavigationItemData[] = [
   {
     path: '/',
     label: 'Bảng điều khiển',
@@ -139,6 +141,8 @@ export const NAVIGATION_ITEMS_DATA: NavigationItemData[] = [
     label: 'Banner',
     group: 'experience',
     permission: 'cms.content.view',
+    // Tạm ẩn: chưa dùng banner (2026-12). Bỏ `hidden` để hiện lại.
+    hidden: true,
   },
   {
     path: '/social-dashboard',
@@ -190,6 +194,8 @@ export const NAVIGATION_ITEMS_DATA: NavigationItemData[] = [
     permission: 'iam.audit.view',
   },
 ];
+
+export const NAVIGATION_ITEMS_DATA: NavigationItemData[] = ALL_NAVIGATION_ITEMS_DATA.filter((item) => !item.hidden);
 
 /** Mục menu hiện khi người dùng có bất kỳ quyền nào nó khai. */
 export function canSeeNavigationItem(

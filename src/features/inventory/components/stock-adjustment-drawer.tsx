@@ -1,6 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Form, Input, InputNumber, Select } from 'antd';
+import { App, Form, Image, Input, InputNumber, Select } from 'antd';
 import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import * as yup from 'yup';
@@ -9,6 +9,7 @@ import {
   getListInventoryMovementsQueryKey,
   getListStockAdjustmentsQueryKey,
   useCreateStockAdjustment,
+  useListInventoryBalances,
 } from '@/generated/api/inventory/inventory';
 import {
   StockAdjustmentType,
@@ -16,6 +17,7 @@ import {
   type InventoryBalanceDto,
 } from '@/generated/api/inventory/inventory.schemas';
 import { getApiErrorMessage } from '@/lib/api/error';
+import { cloudinaryThumbnailUrl, THUMBNAIL_DPR } from '@/lib/media/cloudinary-url';
 import { FormDrawer } from '@/foundation/overlay';
 import { adjustmentReasonOptions, adjustmentTypeOptions } from '../constants/inventory.constants';
 import { useVariantOptions } from '../hooks/use-variant-options';
@@ -91,6 +93,13 @@ export function StockAdjustmentDrawer({
   const adjustmentType = form.watch('adjustmentType');
   const warehouses = useWarehouseOptions({ enabled: open });
   const variants = useVariantOptions({ enabled: open });
+  const sku = form.watch('sku');
+  // Mở từ nút "Tạo phiếu" (không có dòng tồn): chọn kho + SKU xong thì tra dòng tồn để hiện ảnh/tên/tồn hiện tại.
+  const lookup = useListInventoryBalances(
+    { warehouseCode, search: sku, limit: 5 },
+    { query: { enabled: open && !balance && Boolean(warehouseCode && sku), retry: false } },
+  );
+  const selected = balance ?? lookup.data?.items.find((item) => item.sku === sku && item.warehouseCode === warehouseCode);
 
   useEffect(() => {
     if (!open) return;
@@ -149,14 +158,34 @@ export function StockAdjustmentDrawer({
       isDirty={() => form.formState.isDirty}
     >
       <Form layout="vertical" onFinish={() => void submit()}>
-        {balance && (
-          <Alert
-            className="mb-5"
-            showIcon
-            type="info"
-            message={`${balance.productName} · ${balance.warehouseCode}`}
-            description={`Tồn vật lý: ${balance.onHand} · Đang giữ: ${balance.reserved} · Có thể bán: ${balance.available}. Điều chỉnh tạo phiếu mới, không sửa lịch sử tồn kho.`}
-          />
+        {selected && (
+          <div className="mb-5 flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            {selected.imageUrl ? (
+              <Image
+                width={72}
+                height={72}
+                src={cloudinaryThumbnailUrl(selected.imageUrl, { width: 72 * THUMBNAIL_DPR })}
+                preview={{ src: selected.imageUrl }}
+                alt={selected.productName}
+                className="rounded-lg object-cover"
+              />
+            ) : (
+              <div className="flex size-[72px] shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs text-slate-500">
+                Chưa có ảnh
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="truncate font-semibold text-slate-900">{selected.productName}</div>
+              <div className="text-xs text-slate-500">
+                SKU <span className="font-mono">{selected.sku}</span> · Kho {selected.warehouseCode}
+              </div>
+              <div className="mt-1 text-xs text-slate-600">
+                Tồn vật lý <strong>{selected.onHand}</strong> · Đang giữ <strong>{selected.reserved}</strong> · Có thể bán{' '}
+                <strong>{selected.available}</strong>
+              </div>
+              <div className="mt-1 text-xs text-slate-500">Điều chỉnh tạo phiếu mới, không sửa lịch sử tồn kho.</div>
+            </div>
+          </div>
         )}
         <Form.Item label="Kho" required validateStatus={form.formState.errors.warehouseCode ? 'error' : undefined} help={form.formState.errors.warehouseCode?.message}>
           <Controller
