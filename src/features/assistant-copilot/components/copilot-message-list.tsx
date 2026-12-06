@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react';
 import {
   AppstoreOutlined,
-  AuditOutlined,
   ClockCircleOutlined,
   HistoryOutlined,
   RobotOutlined,
-  SwapOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
@@ -19,8 +17,6 @@ const SUGGESTION_ICONS: Record<CopilotSuggestionKey, ReactNode> = {
   'low-stock': <WarningOutlined />,
   inventory: <AppstoreOutlined />,
   movements: <HistoryOutlined />,
-  transfers: <SwapOutlined />,
-  stocktakes: <AuditOutlined />,
 };
 
 /** Biểu tượng trợ lý: nền gradient amber/cam theo màu thương hiệu Admin. */

@@ -34,8 +34,6 @@ export const BALANCE_COLUMN_ITEMS: ColumnItem[] = [
 export const movementPresentation: Record<InventoryMovementType, StatusPresentation> = {
   ADJUST: { label: 'Điều chỉnh', color: 'info' },
   RECEIVE: { label: 'Nhập kho', color: 'success' },
-  TRANSFER_OUT: { label: 'Chuyển đi', color: 'progress' },
-  TRANSFER_IN: { label: 'Chuyển đến', color: 'success' },
   SALE_SHIP: { label: 'Xuất bán', color: 'progress' },
   DELIVERY_RETURN_RESTOCK: { label: 'Nhập lại hàng giao thất bại', color: 'accent' },
   RETURN_RESTOCK: { label: 'Nhập lại hàng khách trả', color: 'accent' },

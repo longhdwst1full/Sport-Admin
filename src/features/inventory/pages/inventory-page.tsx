@@ -1,8 +1,8 @@
-import { AuditOutlined, ContainerOutlined, InboxOutlined, PlusOutlined, SwapOutlined, UploadOutlined, WarningOutlined } from '@ant-design/icons';
+import { AuditOutlined, InboxOutlined, PlusOutlined, SwapOutlined, UploadOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Tabs } from 'antd';
 import { useState } from 'react';
-import { PermissionGate, useCan } from '@/core/auth/permissions';
+import { PermissionGate } from '@/core/auth/permissions';
 import { useCopilotPageHints } from '@/features/assistant-copilot';
 import { ManagementPage } from '@/foundation/management';
 import { PageTransition } from '@/foundation/layout/page-transition';
@@ -11,8 +11,6 @@ import {
   getListInventoryBalancesQueryKey,
   getListInventoryMovementsQueryKey,
   getListStockAdjustmentsQueryKey,
-  getListStocktakesQueryKey,
-  getListStockTransfersQueryKey,
   getSummarizeInventoryBalancesQueryKey,
   useSummarizeInventoryBalances,
 } from '@/generated/api/inventory/inventory';
@@ -23,18 +21,14 @@ import { InventoryMovementPanel } from '../components/inventory-movement-panel';
 import { OpeningStockImportDrawer } from '../components/opening-stock-import-drawer';
 import { StockAdjustmentDrawer } from '../components/stock-adjustment-drawer';
 import { StockAdjustmentPanel } from '../components/stock-adjustment-panel';
-import { StockTransferCreateDrawer } from '../components/stock-transfer-create-drawer';
-import { StockTransferPanel } from '../components/stock-transfer-panel';
-import { StocktakeCreateDrawer } from '../components/stocktake-create-drawer';
-import { StocktakePanel } from '../components/stocktake-panel';
 
-const INVENTORY_TABS = ['balances', 'movements', 'adjustments', 'transfers', 'stocktakes'] as const;
+const INVENTORY_TABS = ['balances', 'movements', 'adjustments'] as const;
 type InventoryTab = (typeof INVENTORY_TABS)[number];
 const DEFAULT_TAB: InventoryTab = 'balances';
 
 /**
  * Tab đang mở nằm trên URL (`tab`); bộ lọc/trang của từng tab cũng trên URL với tiền tố riêng
- * (`balance.*`, `movement.*`, `transfer.*`, `stocktake.*`) vì mọi tab cùng mount.
+ * (`balance.*`, `movement.*`) vì mọi tab cùng mount.
  */
 export function InventoryPage() {
   const queryClient = useQueryClient();
@@ -48,10 +42,6 @@ export function InventoryPage() {
       ? { sku: selectedBalance.sku, warehouseCode: selectedBalance.warehouseCode }
       : undefined,
   );
-  const [transferOpen, setTransferOpen] = useState(false);
-  const [selectedTransferId, setSelectedTransferId] = useState<string>();
-  const [stocktakeOpen, setStocktakeOpen] = useState(false);
-  const [selectedStocktakeId, setSelectedStocktakeId] = useState<string>();
   /**
    * Thẻ số liệu hỏi riêng endpoint tổng hợp theo bộ lọc tìm/kho của tab tồn (`balance.q`,
    * `balance.warehouse` trên URL) — không theo trang, để đổi trang không đổi tổng.
@@ -68,16 +58,9 @@ export function InventoryPage() {
     out: summary.data?.outOfStock ?? 0,
     available: summary.data?.totalAvailable ?? 0,
   };
-  // SECURITY: xem phiếu chuyển kho là quyền riêng với xem tồn; thiếu quyền thì ẩn hẳn tab thay vì
-  // để panel gọi API rồi hiển thị lỗi 403.
-  const canViewTransfers = useCan('inventory.transfer.view');
-  const canManageStocktakes = useCan('inventory.stocktake.manage');
   const requestedTab = url.getEnum('tab', INVENTORY_TABS) ?? DEFAULT_TAB;
-  // PERMISSION: tab không còn quyền (link cũ) rơi về tab tồn thay vì hiện khung trống.
-  const activeTab =
-    (requestedTab === 'transfers' && !canViewTransfers) || (requestedTab === 'stocktakes' && !canManageStocktakes)
-      ? DEFAULT_TAB
-      : requestedTab;
+  // Link cũ trỏ tab đã gỡ (`transfers`, `stocktakes`) không khớp enum nên rơi về tab tồn.
+  const activeTab = requestedTab;
 
   const openAdjustment = (balance?: InventoryBalanceDto) => {
     setSelectedBalance(balance);
@@ -86,8 +69,7 @@ export function InventoryPage() {
 
   // Tạo phiếu thành công: đóng drawer, chuyển về tab danh sách tương ứng ở trang 1 để thấy phiếu mới.
   const [adjustmentListKey, setAdjustmentListKey] = useState(0);
-  const showCreatedIn = (tab: InventoryTab, pageKey?: string) =>
-    url.patch({ tab: tab === DEFAULT_TAB ? undefined : tab, ...(pageKey ? { [pageKey]: undefined } : {}) });
+  const showCreatedIn = (tab: InventoryTab) => url.patch({ tab: tab === DEFAULT_TAB ? undefined : tab });
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const refresh = async () => {
@@ -99,8 +81,6 @@ export function InventoryPage() {
         queryClient.invalidateQueries({ queryKey: getSummarizeInventoryBalancesQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getListInventoryMovementsQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getListStockAdjustmentsQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getListStockTransfersQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: getListStocktakesQueryKey() }),
       ]);
     } finally {
       setIsRefreshing(false);
@@ -124,16 +104,6 @@ export function InventoryPage() {
             <PermissionGate permission="inventory.stock.adjust">
               <Button icon={<UploadOutlined />} onClick={() => setOpeningImportOpen(true)}>
                 Nhập tồn đầu từ file
-              </Button>
-            </PermissionGate>
-            <PermissionGate permission="inventory.transfer.create">
-              <Button icon={<SwapOutlined />} onClick={() => setTransferOpen(true)}>
-                Tạo phiếu chuyển kho
-              </Button>
-            </PermissionGate>
-            <PermissionGate permission="inventory.stocktake.manage">
-              <Button icon={<ContainerOutlined />} onClick={() => setStocktakeOpen(true)}>
-                Tạo phiếu kiểm kê
               </Button>
             </PermissionGate>
           </div>
@@ -189,27 +159,7 @@ export function InventoryPage() {
             { key: 'movements', label: 'Sổ kho', children: <InventoryMovementPanel /> },
             // Đổi key sau khi tạo phiếu để panel cursor quay về trang đầu.
             { key: 'adjustments', label: 'Phiếu điều chỉnh', children: <StockAdjustmentPanel key={adjustmentListKey} /> },
-            canViewTransfers && {
-              key: 'transfers',
-              label: 'Phiếu chuyển kho',
-              children: (
-                <StockTransferPanel
-                  selectedId={selectedTransferId}
-                  onSelectedIdChange={setSelectedTransferId}
-                />
-              ),
-            },
-            canManageStocktakes && {
-              key: 'stocktakes',
-              label: 'Phiếu kiểm kê',
-              children: (
-                <StocktakePanel
-                  selectedId={selectedStocktakeId}
-                  onSelectedIdChange={setSelectedStocktakeId}
-                />
-              ),
-            },
-          ].filter((item) => item !== false)}
+          ]}
         />
 
         {adjustmentOpen && (
@@ -239,32 +189,6 @@ export function InventoryPage() {
             open
             onClose={() => {
               setOpeningImportOpen(false);
-              void refresh();
-            }}
-          />
-        )}
-
-        {transferOpen && (
-          <StockTransferCreateDrawer
-            open
-            onClose={() => setTransferOpen(false)}
-            onCreated={() => {
-              setTransferOpen(false);
-              setSelectedTransferId(undefined);
-              showCreatedIn('transfers', 'transfer.page');
-              void refresh();
-            }}
-          />
-        )}
-
-        {stocktakeOpen && (
-          <StocktakeCreateDrawer
-            open
-            onClose={() => setStocktakeOpen(false)}
-            onCreated={() => {
-              setStocktakeOpen(false);
-              setSelectedStocktakeId(undefined);
-              showCreatedIn('stocktakes', 'stocktake.page');
               void refresh();
             }}
           />

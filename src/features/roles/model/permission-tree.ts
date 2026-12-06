@@ -55,8 +55,6 @@ const FAMILY_LABELS: Record<string, string> = {
   'assistant.knowledge': 'Tri thức trợ lý',
   'system.parameter': 'Tham số hệ thống',
   'inventory.stock': 'Tồn kho',
-  'inventory.stocktake': 'Kiểm kê',
-  'inventory.transfer': 'Chuyển kho',
   order: 'Đơn hàng',
   payment: 'Thanh toán',
   fulfillment: 'Giao vận',
@@ -90,8 +88,6 @@ const FAMILY_ALIASES: Record<string, string> = {
 const FAMILY_TO_SCREEN_PERMISSION: Record<string, string> = {
   'catalog.price': 'catalog.product.view',
   'org.warehouse': 'org.branch.view',
-  'inventory.stocktake': 'inventory.stock.view',
-  'inventory.transfer': 'inventory.stock.view',
   'iam.assignment': 'iam.user.view',
   'iam.role': 'iam.role.view',
   // Hoàn tiền và nhận trả quá hạn đều thao tác trên màn Đổi trả, không có màn riêng.
