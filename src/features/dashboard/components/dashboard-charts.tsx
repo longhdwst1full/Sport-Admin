@@ -5,7 +5,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
   Line,
   LineChart,
   Pie,
@@ -169,28 +168,54 @@ export function CompletedOrdersBarChart({ data }: { data: RevenuePoint[] }) {
 export function BranchRevenueLineChart({ trend }: { trend: BranchTrend }) {
   const fullLabel = (_label: unknown, payload: ReadonlyArray<{ payload?: BranchTrendRow }>) =>
     payload[0]?.payload?.fullLabel ?? '';
+  // Chú giải HTML phía trên (tự xuống dòng) thay cho `<Legend>` của recharts: nhiều chi nhánh thì legend SVG
+  // tràn/đè trục X và làm khung vẽ co lại. Khung vẽ có chiều cao cố định, `min-w-0` để không đẩy rộng thẻ.
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <LineChart data={trend.rows} margin={CHART_MARGIN}>
-        <CartesianGrid vertical={false} stroke={GRID_COLOR} />
-        <XAxis {...X_AXIS_PROPS} />
-        <YAxis {...Y_AXIS_PROPS} width={64} tickFormatter={formatCompactMoney} />
-        <Tooltip {...TOOLTIP_PROPS} labelFormatter={fullLabel} formatter={(value, name) => [formatMoney(Number(value ?? 0)), name]} />
-        <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />
+    <div className="flex min-w-0 flex-col gap-3">
+      <ul
+        className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-slate-600"
+        aria-label="Chú giải chi nhánh"
+      >
         {trend.lines.map((line) => (
-          <Line
-            key={line.dataKey}
-            type="monotone"
-            dataKey={line.dataKey}
-            name={line.name}
-            stroke={line.color}
-            strokeWidth={2}
-            dot={trend.rows.length <= 31 ? { r: 2.5 } : false}
-            activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }}
-            animationDuration={600}
-          />
+          <li key={line.dataKey} className="inline-flex min-w-0 items-center gap-1.5">
+            <span
+              className="h-0.5 w-4 shrink-0 rounded-full"
+              style={{ backgroundColor: line.color }}
+              aria-hidden
+            />
+            <span className="max-w-[180px] truncate" title={line.name}>
+              {line.name}
+            </span>
+          </li>
         ))}
-      </LineChart>
-    </ResponsiveContainer>
+      </ul>
+      <div className="h-[280px] w-full min-w-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={trend.rows} margin={CHART_MARGIN}>
+            <CartesianGrid vertical={false} stroke={GRID_COLOR} />
+            <XAxis {...X_AXIS_PROPS} />
+            <YAxis {...Y_AXIS_PROPS} width={64} tickFormatter={formatCompactMoney} />
+            <Tooltip
+              {...TOOLTIP_PROPS}
+              labelFormatter={fullLabel}
+              formatter={(value, name) => [formatMoney(Number(value ?? 0)), name]}
+            />
+            {trend.lines.map((line) => (
+              <Line
+                key={line.dataKey}
+                type="monotone"
+                dataKey={line.dataKey}
+                name={line.name}
+                stroke={line.color}
+                strokeWidth={2}
+                dot={trend.rows.length <= 31 ? { r: 2.5 } : false}
+                activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }}
+                animationDuration={600}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }

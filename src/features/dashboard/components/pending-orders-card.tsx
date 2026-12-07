@@ -2,7 +2,8 @@ import { useMemo, useRef } from 'react';
 import { App, Popconfirm, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminTable, col, TableActionButton } from '@/foundation/table';
-import { CheckOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { CheckOutlined, ClockCircleOutlined, EyeOutlined } from '@ant-design/icons';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PermissionGate } from '@/core/auth/permissions';
 import { TableSkeleton } from '@/foundation/feedback/page-skeleton';
@@ -24,7 +25,9 @@ const PENDING_ORDER_COLUMNS: ColumnsType<OrderSummaryDto> = [
   {
     title: 'Mã đơn',
     dataIndex: 'orderNo',
-    width: 160,
+    width: 170,
+    // UX: mã đơn dài cắt bằng "…", rê chuột xem đủ; mở đơn bằng nút "Xem chi tiết" ở cột cuối.
+    ellipsis: { showTitle: true },
     render: (value: string) => <Typography.Text strong>{value}</Typography.Text>,
   },
   {
@@ -51,6 +54,7 @@ const PENDING_ORDER_COLUMNS: ColumnsType<OrderSummaryDto> = [
  */
 export function PendingOrdersCard() {
   const { message } = App.useApp();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   // Khoá chống trùng theo từng đơn: duyệt lại cùng một đơn phải trả kết quả cũ chứ không
   // tạo thêm một lần chuyển trạng thái nữa. Giữ theo id nên mỗi đơn có khoá riêng.
@@ -105,26 +109,34 @@ export function PendingOrdersCard() {
       ...PENDING_ORDER_COLUMNS,
       col.actions<OrderSummaryDto>(
         (row) => (
-          <PermissionGate permission="order.manage">
-            <Popconfirm
-              title="Xác nhận đơn này?"
-              description="Kho sẽ bắt đầu lấy hàng sau khi xác nhận."
-              okText="Xác nhận"
-              cancelText="Để sau"
-              onConfirm={() => confirm({ id: row.id, expectedVersion: row.version })}
-            >
-              <TableActionButton
-                label={`Duyệt đơn ${row.orderNo}`}
-                icon={<CheckOutlined />}
-                loading={confirmingId === row.id}
-              />
-            </Popconfirm>
-          </PermissionGate>
+          <>
+            {/* Mở màn đơn hàng lọc đúng mã và tự mở drawer chi tiết (`open=1`, cùng link với Copilot). */}
+            <TableActionButton
+              label={`Xem chi tiết đơn ${row.orderNo}`}
+              icon={<EyeOutlined />}
+              onClick={() => navigate(`/orders?orderNo=${encodeURIComponent(row.orderNo)}&open=1`)}
+            />
+            <PermissionGate permission="order.manage">
+              <Popconfirm
+                title="Xác nhận đơn này?"
+                description="Kho sẽ bắt đầu lấy hàng sau khi xác nhận."
+                okText="Xác nhận"
+                cancelText="Để sau"
+                onConfirm={() => confirm({ id: row.id, expectedVersion: row.version })}
+              >
+                <TableActionButton
+                  label={`Duyệt đơn ${row.orderNo}`}
+                  icon={<CheckOutlined />}
+                  loading={confirmingId === row.id}
+                />
+              </Popconfirm>
+            </PermissionGate>
+          </>
         ),
         { title: '', width: 120 },
       ),
     ],
-    [confirm, confirmingId],
+    [confirm, confirmingId, navigate],
   );
 
   return (
@@ -135,9 +147,17 @@ export function PendingOrdersCard() {
       description={`Duyệt đơn để kho có thể bắt đầu lấy hàng · hiện tối đa ${PENDING_ORDER_LIMIT} đơn`}
       extra={
         rows.length > 0 ? (
-          <Tag className="!m-0 !rounded-full !border-amber-200 !bg-amber-100 !px-3 !py-0.5 !font-semibold !text-amber-800">
-            {query.data?.total ?? rows.length} đơn cần xử lý
-          </Tag>
+          <>
+            <Link
+              to={`/orders?status=${OrderStatusGroup.PENDING_CONFIRMATION}`}
+              className="text-xs font-medium"
+            >
+              Xem tất cả
+            </Link>
+            <Tag className="!m-0 !rounded-full !border-amber-200 !bg-amber-100 !px-3 !py-0.5 !font-semibold !text-amber-800">
+              {query.data?.total ?? rows.length} đơn cần xử lý
+            </Tag>
+          </>
         ) : undefined
       }
     >

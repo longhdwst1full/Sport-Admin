@@ -19,7 +19,9 @@ export function DashboardPage() {
   const period = PERIOD_DESCRIPTION[granularity];
   // Lỗi đã hiện ở thẻ doanh thu cùng nguồn; chỉ ẩn bảng chi nhánh khi chắc chắn không có dòng nào.
   const showBranchRevenue =
-    canSeeRevenue && !revenueState.isError && (revenueState.isPending || report.branchRevenue.length > 0);
+    canSeeRevenue &&
+    !revenueState.isError &&
+    (revenueState.isPending || report.branchRevenue.length > 0);
 
   return (
     <div className="dctd-page-enter space-y-6 pb-4">
@@ -31,23 +33,13 @@ export function DashboardPage() {
       />
 
       {/* Lỗi từng nguồn hiện ngay trên thẻ KPI và thẻ biểu đồ tương ứng, không dồn thành một banner. */}
-      <DashboardKpiSection cards={report.kpiCards} range={range} canSeeInventory={canSeeInventory} />
+      <DashboardKpiSection
+        cards={report.kpiCards}
+        range={range}
+        canSeeInventory={canSeeInventory}
+      />
 
-      {(canSeeOrders || canSeeSystem) && (
-        <div className="grid grid-cols-1 gap-4 2xl:grid-cols-5">
-          {canSeeOrders && (
-            <div className={canSeeSystem ? 'min-w-0 2xl:col-span-3' : 'min-w-0 2xl:col-span-5'}>
-              <PendingOrdersCard />
-            </div>
-          )}
-          {/* Tác vụ nền đặt ở màn đầu tiên: job chết từng im lặng hơn 12 giờ vì tín hiệu chỉ nằm trong audit_logs. */}
-          {canSeeSystem && (
-            <div className={canSeeOrders ? 'min-w-0 2xl:col-span-2' : 'min-w-0 2xl:col-span-5'}>
-              <JobHealthCard />
-            </div>
-          )}
-        </div>
-      )}
+      {canSeeOrders && <PendingOrdersCard />}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div className="min-w-0 md:col-span-2">
@@ -70,7 +62,13 @@ export function DashboardPage() {
       </div>
 
       {showBranchRevenue && (
-        <BranchRevenueTrendCard granularity={granularity} state={revenueState} trend={report.branchTrend} />
+        <div className="min-w-0">
+          <BranchRevenueTrendCard
+            granularity={granularity}
+            state={revenueState}
+            trend={report.branchTrend}
+          />
+        </div>
       )}
 
       {/* UX: bảng chi nhánh đứng cạnh top khách thay vì trải hết chiều ngang; không có thì top khách giãn đủ hàng. */}
@@ -130,6 +128,9 @@ export function DashboardPage() {
           />
         </div>
       </div>
+
+      {/* UX (owner 2026-12-07): Tác vụ nền là thông tin vận hành, để gần cuối trang thay vì chen giữa số liệu kinh doanh. */}
+      {canSeeSystem && <JobHealthCard />}
     </div>
   );
 }
