@@ -37,6 +37,7 @@ import {
 } from '../model/social-dashboard';
 import { socialCommandErrorMessage } from '../model/social-command-error';
 import { POST_CHANNEL } from '../model/social-post-filters';
+import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
 const SocialComparisonChart = lazy(() =>
   import('../components/social-dashboard-chart').then((module) => ({ default: module.SocialComparisonChart })),
@@ -94,8 +95,8 @@ const TOP_POST_COLUMNS: ColumnsType<SocialTopPost> = [
     key: 'link',
     width: 130,
     render: (url: string | null | undefined) =>
-      url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs">
+      toSafeExternalUrl(url) ? (
+        <a href={toSafeExternalUrl(url)} target="_blank" rel="noopener noreferrer" className="text-xs">
           <ExportOutlined aria-hidden /> Xem bài gốc
         </a>
       ) : (

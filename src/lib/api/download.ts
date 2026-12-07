@@ -18,11 +18,23 @@ export async function downloadFile(
   fallbackFilename: string,
 ): Promise<DownloadResult> {
   const response = await apiFetcherWithResponse<Blob>({ ...config, responseType: 'blob' });
-  const filename =
-    filenameFromContentDisposition(response.headers['content-disposition']) ?? fallbackFilename;
+  const filename = sanitizeDownloadFilename(
+    filenameFromContentDisposition(response.headers['content-disposition']),
+    fallbackFilename,
+  );
 
   saveBlob(response.data, filename);
   return { filename, sizeBytes: response.data.size };
+}
+
+/**
+ * SECURITY: tên file do server đặt nhưng vẫn bỏ `/`, `\\`, ký tự điều khiển và dấu chấm đầu (tránh tên ẩn/đường dẫn);
+ * rỗng sau khi làm sạch thì dùng tên dự phòng.
+ */
+export function sanitizeDownloadFilename(name: string | undefined, fallback: string): string {
+  // eslint-disable-next-line no-control-regex
+  const cleaned = (name ?? '').replace(/[\u0000-\u001f\u007f/\\]/g, '_').replace(/^\.+/, '').trim().slice(0, 200);
+  return cleaned || fallback;
 }
 
 /**

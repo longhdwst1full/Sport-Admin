@@ -39,6 +39,8 @@ const PREVIEW_COLUMNS: ColumnsType<OpeningStockLine> = [
  * "Tiếp tục" sau khi lỗi mạng sẽ replay các lô đã ghi thay vì ghi trùng. API chỉ cho OPENING_BALANCE
  * khi SKU chưa có biến động tại kho, và một lô là all-or-nothing: một SKU sai làm cả lô bị từ chối.
  */
+const MAX_CSV_BYTES = 5 * 1024 * 1024;
+
 export function OpeningStockImportDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
@@ -65,6 +67,11 @@ export function OpeningStockImportDrawer({ open, onClose }: { open: boolean; onC
 
   const readFile = async (file: File) => {
     reset();
+    // SECURITY/UX: chặn file quá lớn trước khi `file.text()` đọc cả vào bộ nhớ tab (AD-05).
+    if (file.size > MAX_CSV_BYTES) {
+      void message.error('File CSV tối đa 5 MB. Hãy tách thành nhiều file.');
+      return false;
+    }
     setFileName(file.name);
     setParsed(parseOpeningStockCsv(await file.text()));
     return false;

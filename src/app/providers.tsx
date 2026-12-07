@@ -13,6 +13,7 @@ import { readPersistedLayout } from '@/app/store/root.saga';
 import { adminStore } from '@/app/store/store';
 import { PermissionProvider } from '@/core/auth/permissions';
 import { AuthProvider } from '@/core/auth/auth-context';
+import { SessionLayoutReset } from '@/app/session-layout-reset';
 
 dayjs.locale('vi');
 
@@ -30,6 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <ConfigProvider theme={ADMIN_THEME} locale={viVN}>
           <AntApp>
             <AuthProvider>
+              <SessionLayoutReset />
               <PermissionProvider>{children}</PermissionProvider>
             </AuthProvider>
           </AntApp>

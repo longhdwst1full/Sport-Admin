@@ -1,5 +1,5 @@
 import type { ColumnItem } from '@/foundation/table';
-import type { OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
+import type { OrderStatus, OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
 import type { OrderAction } from '../model/order-actions.policy';
 import type { FulfillmentLocationAvailability } from '../model/order-fulfillment-location.mapper';
 
@@ -33,6 +33,20 @@ export const orderTabs: Array<{
 export const orderFilterOnlyTabs: Partial<Record<OrderStatusGroup, string>> = {
   AWAITING_SHIPMENT: 'Chờ giao (đã xác nhận, chưa xuất kho)',
   IN_PROGRESS: 'Đang xử lý (đã xác nhận tới đang giao)',
+};
+
+/**
+ * Tab nhóm chứa từng trạng thái cụ thể (khớp `ORDER_STATUS_BY_GROUP` của API): link từ tổng quan chỉ mang
+ * `orderStatus` thì màn đơn đứng đúng tab. Trạng thái không thuộc tab nào (huỷ, hoàn tiền…) ở lại "Tất cả".
+ */
+export const orderStatusTab: Partial<Record<OrderStatus, OrderStatusGroup>> = {
+  PENDING_CONFIRMATION: 'PENDING_CONFIRMATION',
+  CONFIRMED: 'CONFIRMED',
+  PICKING: 'IN_TRANSIT',
+  PACKED: 'IN_TRANSIT',
+  SHIPPED: 'IN_TRANSIT',
+  DELIVERED: 'DELIVERED',
+  COMPLETED: 'DELIVERED',
 };
 
 // Nhãn/tone trạng thái đơn nằm ở `order-status` để payments dùng chung mà không tạo vòng orders ⇄ payments.

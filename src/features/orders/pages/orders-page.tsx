@@ -32,7 +32,7 @@ import { useUrlSearch } from '@/shared/hooks/use-url-search';
 import { OrderDetailDrawer } from '../components/order-detail-drawer';
 import { OrderTable } from '../components/order-table';
 import { useOrderLiveSummary } from '../hooks/use-order-live-summary';
-import { ORDER_COLUMN_ITEMS, orderFilterOnlyTabs, orderTabs } from '../constants/order.constants';
+import { ORDER_COLUMN_ITEMS, orderFilterOnlyTabs, orderStatusTab, orderTabs } from '../constants/order.constants';
 import { toOrderRow } from '../model/order.mapper';
 
 // Nạp lười để phá vòng chunk tĩnh orders ↔ fulfillments (FulfillmentsPage lại import OrderDetailDrawer
@@ -61,15 +61,17 @@ export function OrdersPage() {
   // số điện thoại sẽ thu hẹp kết quả chứ không mở rộng như ô gộp trước đây.
   const search = useUrlSearch(['orderNo', 'name', 'phone']);
   const { url } = search;
-  const tab: OrderTab = url.getEnum('status', OrderStatusGroup) ?? 'ALL';
+  // Bộ lọc đến từ thẻ KPI ở tổng quan (đúng trạng thái + mốc từ khi cắt kỳ). Mốc sai định dạng thì bỏ qua,
+  // vì URL do người dùng gõ được và API sẽ từ chối giá trị không phải ISO.
+  const exactStatus = url.getEnum('orderStatus', OrderStatus);
+  // UX: link chỉ mang trạng thái cụ thể (vd. "Đã giao") thì đứng ở tab chứa trạng thái đó thay vì "Tất cả".
+  const tab: OrderTab =
+    url.getEnum('status', OrderStatusGroup) ?? (exactStatus ? orderStatusTab[exactStatus] : undefined) ?? 'ALL';
   const filterOnlyLabel = tab === 'ALL' ? undefined : orderFilterOnlyTabs[tab];
   const tabItems = useMemo(
     () => (filterOnlyLabel ? [...orderTabs, { key: tab, label: filterOnlyLabel }] : orderTabs),
     [tab, filterOnlyLabel],
   );
-  // Bộ lọc đến từ thẻ KPI ở tổng quan (đúng trạng thái + mốc từ khi cắt kỳ). Mốc sai định dạng thì bỏ qua,
-  // vì URL do người dùng gõ được và API sẽ từ chối giá trị không phải ISO.
-  const exactStatus = url.getEnum('orderStatus', OrderStatus);
   const placedFrom = validIsoParam(url.get('placedFrom'));
   const completedFrom = validIsoParam(url.get('completedFrom'));
   const hasReportFilter = Boolean(exactStatus || placedFrom || completedFrom || filterOnlyLabel);
@@ -222,7 +224,8 @@ export function OrdersPage() {
         <Tabs
           activeKey={tab}
           items={tabItems}
-          onChange={(key) => url.patch({ status: key === 'ALL' ? undefined : key, page: undefined })}
+          // Đổi tab thì bỏ trạng thái cụ thể từ tổng quan (nếu không, tab khác sẽ luôn rỗng); giữ mốc thời gian.
+          onChange={(key) => url.patch({ status: key === 'ALL' ? undefined : key, orderStatus: undefined, page: undefined })}
           className="mb-3"
         />
 

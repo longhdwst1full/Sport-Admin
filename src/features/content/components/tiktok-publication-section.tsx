@@ -16,6 +16,7 @@ import {
 import { TIKTOK_ACTION_BUTTON } from '../constants/social-action-buttons';
 import type { TikTokAction } from '../model/social-actions.policy';
 import { SocialVideoPreview } from './social-video-preview';
+import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
 const metricValue = (value: number | null | undefined) => (value == null ? '—' : value);
 
@@ -139,8 +140,8 @@ export function TikTokPublicationSection({
             <Descriptions.Item label="Trạng thái">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusTag status={tiktok.status} presentations={fbStatusPresentation} />
-                {tiktok.permalinkUrl && (
-                  <a href={tiktok.permalinkUrl} target="_blank" rel="noopener noreferrer" className="text-xs">
+                {toSafeExternalUrl(tiktok.permalinkUrl) && (
+                  <a href={toSafeExternalUrl(tiktok.permalinkUrl)} target="_blank" rel="noopener noreferrer" className="text-xs">
                     <ExportOutlined aria-hidden /> Xem trên TikTok
                   </a>
                 )}

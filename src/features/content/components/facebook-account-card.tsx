@@ -7,6 +7,7 @@ import { RefreshButton } from '@/foundation/table';
 import { useGetAdminFacebookAccount } from '@/generated/api/content/content';
 import { formatDateTime } from '@/lib/format/datetime';
 import { FACEBOOK_SETTINGS_PATH } from '../constants/social.constants';
+import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
 /** Page/token chỉ đọc từ backend; trạng thái kết nối và quyền được xác minh độc lập, không suy quyền từ cấu hình. */
 export function FacebookAccountCard() {
@@ -51,8 +52,8 @@ export function FacebookAccountCard() {
               {data.connected ? 'Đã xác minh Page' : data.reconnectRequired ? 'Cần cập nhật token' : data.configured ? 'Chưa xác minh được' : 'Chưa cấu hình'}
             </Tag>
             {data.accountName && <span className="font-medium text-slate-800">{data.accountName}</span>}
-            {data.pageUrl && (
-              <a href={data.pageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs">
+            {toSafeExternalUrl(data.pageUrl) && (
+              <a href={toSafeExternalUrl(data.pageUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs">
                 Xem Page <ExportOutlined aria-hidden />
               </a>
             )}

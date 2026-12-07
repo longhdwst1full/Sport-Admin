@@ -12,6 +12,7 @@ import {
 } from '../constants/social.constants';
 import { formatMetric } from '../model/social-dashboard';
 import { FacebookPermalink, FacebookVideoProcessingTag } from './facebook-publication-badges';
+import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
 type Row = SocialPostSummaryDto;
 
@@ -67,8 +68,8 @@ export function TikTokCell({ row }: { row: Row }) {
       {tiktok.metrics.views != null && (
         <span className="text-[11px] text-slate-500">{formatMetric(tiktok.metrics.views)} lượt xem</span>
       )}
-      {tiktok.permalinkUrl && (
-        <a href={tiktok.permalinkUrl} target="_blank" rel="noopener noreferrer" className="text-xs">
+      {toSafeExternalUrl(tiktok.permalinkUrl) && (
+        <a href={toSafeExternalUrl(tiktok.permalinkUrl)} target="_blank" rel="noopener noreferrer" className="text-xs">
           <TikTokOutlined aria-hidden /> Xem trên TikTok
         </a>
       )}
