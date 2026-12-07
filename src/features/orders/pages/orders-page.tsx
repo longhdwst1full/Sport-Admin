@@ -72,7 +72,7 @@ export function OrdersPage() {
   const exactStatus = url.getEnum('orderStatus', OrderStatus);
   const placedFrom = validIsoParam(url.get('placedFrom'));
   const completedFrom = validIsoParam(url.get('completedFrom'));
-  const hasReportFilter = Boolean(exactStatus || placedFrom || completedFrom);
+  const hasReportFilter = Boolean(exactStatus || placedFrom || completedFrom || filterOnlyLabel);
   const page = url.getNumber('page', 1);
   const [createOpen, setCreateOpen] = useState(false);
   // Đã mở POS ít nhất một lần: giữ drawer mounted sau đó để animation đóng và state nội bộ không bị mất.
@@ -202,11 +202,17 @@ export function OrdersPage() {
             className="mb-3"
             type="info"
             showIcon
-            message={describeReportFilter({ exactStatus, placedFrom, completedFrom })}
+            message={describeReportFilter({ groupLabel: filterOnlyLabel, exactStatus, placedFrom, completedFrom })}
             action={
               <Button
                 size="small"
-                onClick={() => url.patch({ orderStatus: undefined, placedFrom: undefined, completedFrom: undefined, page: undefined })}
+                onClick={() => url.patch({
+                    status: filterOnlyLabel ? undefined : url.get('status'),
+                    orderStatus: undefined,
+                    placedFrom: undefined,
+                    completedFrom: undefined,
+                    page: undefined,
+                  })}
               >
                 Bỏ lọc
               </Button>
@@ -280,15 +286,18 @@ const validIsoParam = (value: string | undefined) =>
   value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : undefined;
 
 function describeReportFilter({
+  groupLabel,
   exactStatus,
   placedFrom,
   completedFrom,
 }: {
+  groupLabel?: string;
   exactStatus?: OrderStatus;
   placedFrom?: string;
   completedFrom?: string;
 }) {
   const parts = [
+    groupLabel ? `nhóm “${groupLabel}”` : undefined,
     exactStatus ? `trạng thái “${orderStatusPresentation[exactStatus].label}”` : undefined,
     placedFrom ? `đặt từ ${formatDateTime(placedFrom)}` : undefined,
     completedFrom ? `hoàn tất từ ${formatDateTime(completedFrom)}` : undefined,
