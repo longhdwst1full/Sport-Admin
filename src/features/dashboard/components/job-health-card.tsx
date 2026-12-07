@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { CloudServerOutlined } from '@ant-design/icons';
 import { Alert, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -59,6 +60,9 @@ const JOB_HEALTH_COLUMNS: ColumnsType<JobHealthDto> = [
   },
 ];
 
+/** Thứ tự hiển thị: đang chết → chưa rõ → bình thường → đã tắt. */
+const HEALTH_ORDER: Record<JobHealthDto['health'], number> = { DOWN: 0, UNKNOWN: 1, HEALTHY: 2, DISABLED: 3 };
+
 /**
  * Sức khoẻ các job nền, đặt ngay ở Bảng điều khiển.
  *
@@ -70,7 +74,11 @@ const JOB_HEALTH_COLUMNS: ColumnsType<JobHealthDto> = [
 export function JobHealthCard() {
   const query = useListJobHealth({ query: { refetchInterval: 60_000 } });
   const state = useQueryState(query);
-  const items = query.data?.items ?? [];
+  // UX: job có vấn đề lên đầu để không phải cuộn mới thấy (thứ tự còn lại giữ như API trả).
+  const items = useMemo(
+    () => [...(query.data?.items ?? [])].sort((left, right) => HEALTH_ORDER[left.health] - HEALTH_ORDER[right.health]),
+    [query.data],
+  );
   const down = items.filter((item) => item.health === 'DOWN');
   const alertedButUnseen = down.some((item) => item.lastStaleAlertAt);
   // UX: chỉ kết luận "bình thường" khi đã có dữ liệu; đang tải hoặc lỗi mà hiện xanh là báo sai.
@@ -109,14 +117,19 @@ export function JobHealthCard() {
             description="Có job đã ghi cảnh báo vào nhật ký mà vẫn chết. Kênh gửi cảnh báo (Telegram) nhiều khả năng chưa cấu hình."
           />
         )}
-        <AdminTable
-          rowKey="name"
-          dataSource={items}
-          pagination={false}
-          size="small"
-          locale={{ emptyText: 'Chưa có tác vụ nền nào.' }}
-          columns={JOB_HEALTH_COLUMNS}
-        />
+        {/* Thẻ cao cố định (đặt ở trang): header dính, chỉ thân bảng cuộn khi nhiều job. */}
+        <div className="dctd-fill flex min-h-0 flex-1 flex-col">
+          <AdminTable
+            rowKey="name"
+            dataSource={items}
+            pagination={false}
+            size="small"
+            surface="page"
+            scroll={{ x: 620, y: 1 }}
+            locale={{ emptyText: 'Chưa có tác vụ nền nào.' }}
+            columns={JOB_HEALTH_COLUMNS}
+          />
+        </div>
       </CardStateBody>
     </DashboardCard>
   );

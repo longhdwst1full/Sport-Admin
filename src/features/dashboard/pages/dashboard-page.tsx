@@ -131,7 +131,11 @@ export function DashboardPage() {
       </div>
 
       {/* UX (owner 2026-12-07): Tác vụ nền là thông tin vận hành, để gần cuối trang thay vì chen giữa số liệu kinh doanh. */}
-      {canSeeSystem && <JobHealthCard />}
+      {canSeeSystem && (
+        <div className="h-[380px] min-w-0">
+          <JobHealthCard />
+        </div>
+      )}
     </div>
   );
 }
