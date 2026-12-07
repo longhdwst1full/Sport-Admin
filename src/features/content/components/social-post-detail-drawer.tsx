@@ -80,6 +80,8 @@ export function SocialPostDetailDrawer({ postId, onClose }: { postId: string; on
         canManage,
         canPublish,
       })
+        // UX (owner 2026-12-07): bài website chưa có bản Facebook thì không hiện nút tạo bản nháp Facebook ở chi tiết.
+        .filter(({ action }) => !(action === 'createDraft' && post.postType !== AnyContentPostType.SOCIAL))
     : [];
 
   const tiktokActions =
@@ -304,6 +306,7 @@ export function SocialPostDetailDrawer({ postId, onClose }: { postId: string; on
               excerpt={post.excerpt}
               coverUrl={post.coverUrl}
               body={post.body}
+              tag={postTypeLabels[post.postType]}
               plainText={post.postType === AnyContentPostType.SOCIAL}
             />
           </div>

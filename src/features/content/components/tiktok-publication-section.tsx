@@ -51,6 +51,8 @@ export function TikTokPublicationSection({
   onAction: (action: TikTokAction) => void;
 }) {
   const tiktok = post.tiktok;
+  // UX (owner 2026-12-07): chưa có bản TikTok thì không hiện nút tạo bản nháp ở chi tiết, chỉ báo chưa đăng.
+  const visibleActions = tiktok ? actions : [];
   const publishing = tiktok?.status === FacebookPublicationStatus.PUBLISHING;
 
   return (
@@ -59,9 +61,9 @@ export function TikTokPublicationSection({
         <TikTokOutlined aria-hidden /> TikTok
       </Typography.Title>
 
-      {actions.length > 0 && (
+      {visibleActions.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-2">
-          {actions.map(({ action }) => {
+          {visibleActions.map(({ action }) => {
             const button = TIKTOK_ACTION_BUTTON[action];
             return (
               <Button

@@ -4,7 +4,7 @@ import {
   PlusOutlined,
   ShareAltOutlined,
 } from '@ant-design/icons';
-import { Button, Dropdown, Segmented, Tabs, Tooltip } from 'antd';
+import { App, Button, Dropdown, Segmented, Tabs, Tooltip } from 'antd';
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCan } from '@/core/auth/permissions';
@@ -34,6 +34,7 @@ import {
 } from '../constants/social.constants';
 import { useContentPostColumns } from '../hooks/use-content-post-columns';
 import { CONTENT_PAGE_SIZE, useContentPosts } from '../hooks/use-content-posts';
+import { usePurgeSocialPost } from '../hooks/use-purge-social-post';
 import { isFacebookNotConfigured } from '../model/social-command-error';
 
 const ContentEditorDrawer = lazy(() =>
@@ -87,6 +88,20 @@ export function ContentPage() {
 
   const { mutate: mutateVisibility } = visibility;
   const { mutate: mutateArchive } = archive;
+  const { message } = App.useApp();
+  const purge = usePurgeSocialPost();
+  const { mutate: mutatePurge } = purge;
+  const purgeSocial = useCallback(
+    (row: SocialPostSummaryDto) =>
+      mutatePurge(
+        { id: row.id, version: row.version },
+        {
+          onSuccess: () => void message.success('Đã xoá hẳn bài viết.'),
+          onError: () => void message.error('Không thể xoá bài viết.'),
+        },
+      ),
+    [mutatePurge, message],
+  );
   const toggleVisibility = useCallback(
     (row: SocialPostSummaryDto, next: boolean) => mutateVisibility({ row, next }),
     [mutateVisibility],
@@ -106,6 +121,8 @@ export function ContentPage() {
     openSocialEditor: setSocialEditor,
     openWebsiteEditor,
     deleteSocial: setSocialDeleteRow,
+    purgeSocial,
+    purgingId: purge.isPending ? purge.variables?.id : undefined,
     toggleVisibility,
     archive: archivePost,
     togglingId: visibility.isPending ? visibility.variables?.row.id : undefined,

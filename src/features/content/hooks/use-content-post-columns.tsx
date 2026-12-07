@@ -98,6 +98,9 @@ export interface ContentPostColumnHandlers {
   openSocialEditor: (target: SocialEditorTarget) => void;
   openWebsiteEditor: (row: Row) => void;
   deleteSocial: (row: Row) => void;
+  /** Xoá hẳn bài mạng xã hội không còn bản đăng nào (bài mồ côi). */
+  purgeSocial: (row: Row) => void;
+  purgingId?: string;
   toggleVisibility: (row: Row, next: boolean) => void;
   archive: (row: Row) => void;
   /** Id bài đang chạy lệnh ẩn/hiện hoặc lưu trữ — hiện loading đúng hàng. */
@@ -118,6 +121,8 @@ export function useContentPostColumns(handlers: ContentPostColumnHandlers): Colu
     openSocialEditor,
     openWebsiteEditor,
     deleteSocial,
+    purgeSocial,
+    purgingId,
     toggleVisibility,
     archive,
     togglingId,
@@ -186,6 +191,15 @@ export function useContentPostColumns(handlers: ContentPostColumnHandlers): Colu
           const canDeleteFacebook = available.some(({ action }) => action === 'delete');
           // Bài đã lưu trữ không còn hiển thị trên website; Backend cũng từ chối sửa.
           const archived = row.status === ContentPostStatus.ARCHIVED;
+          // UX: bài mạng xã hội không còn bản đăng nào (đã xoá Facebook, chưa/không có TikTok) chỉ còn là dòng thừa trong
+          // danh sách — cho xoá hẳn. Bài còn TikTok sống không hiện nút (API không gỡ được video trên TikTok).
+          const isDead = (status?: FacebookPublicationStatus | null) => !status || status === FacebookPublicationStatus.DELETED;
+          const orphan =
+            canManageSocial &&
+            !archived &&
+            row.postType === AnyContentPostType.SOCIAL &&
+            isDead(row.facebook?.status) &&
+            isDead(row.tiktok?.status);
           return (
             <>
               <TableActionButton label={`Chi tiết ${row.title}`} icon={<EyeOutlined />} onClick={() => openDetail(row.id)} />
@@ -210,6 +224,23 @@ export function useContentPostColumns(handlers: ContentPostColumnHandlers): Colu
                   danger
                   onClick={() => deleteSocial(row)}
                 />
+              )}
+              {orphan && (
+                <Popconfirm
+                  title="Xoá hẳn bài này?"
+                  description="Bài không còn bản đăng nào. Xoá vĩnh viễn, không khôi phục được."
+                  okText="Xoá hẳn"
+                  cancelText="Huỷ"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => purgeSocial(row)}
+                >
+                  <TableActionButton
+                    label={`Xoá hẳn bài ${row.title}`}
+                    danger
+                    icon={<DeleteOutlined />}
+                    loading={purgingId === row.id}
+                  />
+                </Popconfirm>
               )}
               {row.postType !== AnyContentPostType.SOCIAL && (
                 <PermissionGate permission="cms.content.manage">
@@ -256,6 +287,8 @@ export function useContentPostColumns(handlers: ContentPostColumnHandlers): Colu
       openSocialEditor,
       openWebsiteEditor,
       deleteSocial,
+      purgeSocial,
+      purgingId,
       toggleVisibility,
       archive,
       togglingId,

@@ -31,4 +31,17 @@ describe('buildPostPreviewDocument', () => {
     expect(html).not.toMatch(/script-src/);
     expect(html).toContain('<p>Xin chào</p>');
   });
+
+  it('dựng thẻ bài như storefront: escape tiêu đề/tóm tắt và chỉ nhận ảnh bìa https', () => {
+    const html = buildPostPreviewDocument('<p>x</p>', {
+      title: '<img src=x onerror=alert(1)>',
+      excerpt: 'a & b',
+      coverUrl: 'https://cdn.example.com/a.jpg',
+      tag: 'Tin tức',
+    });
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(html).toContain('a &amp; b');
+    expect(html).toContain('class="cover" src="https://cdn.example.com/a.jpg"');
+    expect(buildPostPreviewDocument('', { title: 't', coverUrl: 'javascript:alert(1)' })).not.toContain('class="cover"');
+  });
 });

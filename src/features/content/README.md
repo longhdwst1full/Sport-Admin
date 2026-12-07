@@ -1,6 +1,6 @@
 # Content — maintenance note
 
-> **Document version:** 3.16.0
+> **Document version:** 3.17.0
 >
 > **Last updated:** 2026-12-05
 >
