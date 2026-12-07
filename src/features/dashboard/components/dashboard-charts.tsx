@@ -165,30 +165,38 @@ export function CompletedOrdersBarChart({ data }: { data: RevenuePoint[] }) {
 }
 
 /** Mỗi chi nhánh một đường (doanh thu thuần theo kỳ); chú giải HTML của recharts vì có nhiều chuỗi. */
-export function BranchRevenueLineChart({ trend }: { trend: BranchTrend }) {
+export function BranchRevenueLineChart({
+  trend,
+  legend = true,
+}: {
+  trend: BranchTrend;
+  legend?: boolean;
+}) {
   const fullLabel = (_label: unknown, payload: ReadonlyArray<{ payload?: BranchTrendRow }>) =>
     payload[0]?.payload?.fullLabel ?? '';
   // Chú giải HTML phía trên (tự xuống dòng) thay cho `<Legend>` của recharts: nhiều chi nhánh thì legend SVG
   // tràn/đè trục X và làm khung vẽ co lại. Khung vẽ có chiều cao cố định, `min-w-0` để không đẩy rộng thẻ.
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <ul
-        className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-slate-600"
-        aria-label="Chú giải chi nhánh"
-      >
-        {trend.lines.map((line) => (
-          <li key={line.dataKey} className="inline-flex min-w-0 items-center gap-1.5">
-            <span
-              className="h-0.5 w-4 shrink-0 rounded-full"
-              style={{ backgroundColor: line.color }}
-              aria-hidden
-            />
-            <span className="max-w-[180px] truncate" title={line.name}>
-              {line.name}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {legend && (
+        <ul
+          className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs text-slate-600"
+          aria-label="Chú giải chi nhánh"
+        >
+          {trend.lines.map((line) => (
+            <li key={line.dataKey} className="inline-flex min-w-0 items-center gap-1.5">
+              <span
+                className="h-0.5 w-4 shrink-0 rounded-full"
+                style={{ backgroundColor: line.color }}
+                aria-hidden
+              />
+              <span className="max-w-[180px] truncate" title={line.name}>
+                {line.name}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="h-[280px] w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={trend.rows} margin={CHART_MARGIN}>

@@ -1,5 +1,4 @@
-import { BranchRevenueCard } from '../components/branch-revenue-card';
-import { BranchRevenueTrendCard } from '../components/branch-revenue-trend-card';
+import { BranchPerformanceCard } from '../components/branch-performance-card';
 import { DashboardHero } from '../components/dashboard-hero';
 import { DashboardKpiSection } from '../components/dashboard-kpi-section';
 import { JobHealthCard } from '../components/job-health-card';
@@ -39,10 +38,32 @@ export function DashboardPage() {
         canSeeInventory={canSeeInventory}
       />
 
-      {canSeeOrders && <PendingOrdersCard />}
+      {/*
+        Bố cục (owner 2026-12-08), từ việc cần làm ngay tới số liệu tham khảo:
+        1. Vận hành: đơn chờ xác nhận + cơ cấu trạng thái đơn.
+        2. Doanh thu theo kỳ + số đơn hoàn tất theo kỳ (cùng trục thời gian).
+        3. Chi nhánh (biểu đồ + bảng gộp).
+        4. Xếp hạng sản phẩm / khách hàng.
+        5. Tác vụ nền (thông tin kỹ thuật) ở cuối.
+        Hàng có bảng đặt chiều cao cố định trên màn rộng: thẻ cùng hàng bằng nhau, chỉ thân bảng cuộn.
+      */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        {canSeeOrders && (
+          <div className="h-[420px] min-w-0 xl:col-span-8">
+            <PendingOrdersCard />
+          </div>
+        )}
+        <div className={canSeeOrders ? 'min-w-0 xl:col-span-4' : 'min-w-0 xl:col-span-12'}>
+          <OrderStatusCard
+            canSeeOperation={canSeeOperation}
+            state={report.overviewState}
+            slices={report.statusSlices}
+          />
+        </div>
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="min-w-0 md:col-span-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-8">
           <RevenueSeriesCard
             metric="amount"
             canSeeRevenue={canSeeRevenue}
@@ -52,57 +73,7 @@ export function DashboardPage() {
             series={report.revenueSeries}
           />
         </div>
-        <div className="min-w-0 md:col-span-2 xl:col-span-1">
-          <OrderStatusCard
-            canSeeOperation={canSeeOperation}
-            state={report.overviewState}
-            slices={report.statusSlices}
-          />
-        </div>
-      </div>
-
-      {showBranchRevenue && (
-        <div className="min-w-0">
-          <BranchRevenueTrendCard
-            granularity={granularity}
-            state={revenueState}
-            trend={report.branchTrend}
-          />
-        </div>
-      )}
-
-      {/* UX: bảng chi nhánh đứng cạnh top khách thay vì trải hết chiều ngang; không có thì top khách giãn đủ hàng. */}
-      {/*
-        Hàng cao cố định trên màn rộng: thẻ cùng hàng bằng nhau, bảng chi nhánh lấp hết thẻ và chỉ thân
-        bảng cuộn khi nhiều chi nhánh. Màn hẹp (1 cột) thẻ chi nhánh tự đặt chiều cao riêng.
-      */}
-      <div className="grid grid-cols-1 gap-4 xl:auto-rows-[440px] xl:grid-cols-12">
-        {showBranchRevenue && (
-          <div className="h-[420px] min-w-0 xl:col-span-7 xl:h-auto">
-            <BranchRevenueCard
-              granularity={granularity}
-              range={range}
-              state={revenueState}
-              rows={report.branchRevenue}
-            />
-          </div>
-        )}
-        <div className={showBranchRevenue ? 'min-w-0 xl:col-span-5' : 'min-w-0 xl:col-span-12'}>
-          <TopRankingCard
-            title="Khách mua nhiều nhất"
-            description={`Theo tổng giá trị đơn hoàn tất · ${period}`}
-            canSeeRevenue={canSeeRevenue}
-            range={range}
-            state={report.topCustomersState}
-            rows={report.topCustomers}
-            rowKey="customerNo"
-            columns={TOP_CUSTOMER_COLUMNS}
-            emptyText="Chưa có khách nào hoàn tất đơn trong khoảng này"
-            exportPath={REPORT_EXPORT_PATH.topCustomers}
-            exportFilename="bao-cao-khach-mua-nhieu"
-          />
-        </div>
-        <div className="min-w-0 xl:col-span-7">
+        <div className="min-w-0 xl:col-span-4">
           <RevenueSeriesCard
             metric="orders"
             range={range}
@@ -112,7 +83,22 @@ export function DashboardPage() {
             series={report.revenueSeries}
           />
         </div>
-        <div className="min-w-0 xl:col-span-5">
+      </div>
+
+      {showBranchRevenue && (
+        <div className="min-w-0">
+          <BranchPerformanceCard
+            granularity={granularity}
+            range={range}
+            state={revenueState}
+            trend={report.branchTrend}
+            rows={report.branchRows}
+          />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 xl:auto-rows-[440px] xl:grid-cols-12">
+        <div className="min-w-0 xl:col-span-7">
           <TopRankingCard
             title="Sản phẩm bán chạy"
             description={`Xếp theo số lượng bán trong đơn hoàn tất · ${period}`}
@@ -125,6 +111,21 @@ export function DashboardPage() {
             emptyText="Chưa có sản phẩm nào bán được trong đơn hoàn tất"
             exportPath={REPORT_EXPORT_PATH.topProducts}
             exportFilename="bao-cao-san-pham-ban-chay"
+          />
+        </div>
+        <div className="min-w-0 xl:col-span-5">
+          <TopRankingCard
+            title="Khách mua nhiều nhất"
+            description={`Theo tổng giá trị đơn hoàn tất · ${period}`}
+            canSeeRevenue={canSeeRevenue}
+            range={range}
+            state={report.topCustomersState}
+            rows={report.topCustomers}
+            rowKey="customerNo"
+            columns={TOP_CUSTOMER_COLUMNS}
+            emptyText="Chưa có khách nào hoàn tất đơn trong khoảng này"
+            exportPath={REPORT_EXPORT_PATH.topCustomers}
+            exportFilename="bao-cao-khach-mua-nhieu"
           />
         </div>
       </div>

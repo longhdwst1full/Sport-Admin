@@ -11,6 +11,7 @@ import { TOP_LIST_LIMIT, type Granularity } from '../constants/dashboard.constan
 import {
   toKpiCards,
   toReportRange,
+  toBranchPerformanceRows,
   toBranchTrend,
   toRevenueSeries,
   toScopeLabel,
@@ -91,6 +92,10 @@ export function useDashboardReport() {
     () => toBranchTrend(revenue.data?.branchSeries ?? [], granularity, range),
     [revenue.data, granularity, range],
   );
+  const branchRows = useMemo(
+    () => toBranchPerformanceRows(revenue.data?.byBranch ?? [], branchTrend),
+    [revenue.data, branchTrend],
+  );
   const statusSlices = useMemo(
     () => toStatusSlices(overview.data?.ordersByStatus ?? []),
     [overview.data],
@@ -108,6 +113,7 @@ export function useDashboardReport() {
     branchTrend,
     statusSlices,
     branchRevenue: revenue.data?.byBranch ?? [],
+    branchRows,
     topCustomers: topCustomers.data?.items ?? [],
     topProducts: topProducts.data?.items ?? [],
     overviewState,

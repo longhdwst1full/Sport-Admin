@@ -1,12 +1,9 @@
 import { Avatar } from 'antd';
 import type { ColumnsType, ColumnType } from 'antd/es/table';
 import { col } from '@/foundation/table';
-import type {
-  BranchRevenueDto,
-  TopCustomerDto,
-  TopProductDto,
-} from '@/generated/api/reporting/reporting.schemas';
+import type { TopCustomerDto, TopProductDto } from '@/generated/api/reporting/reporting.schemas';
 import { formatMoney } from '@/lib/format/money';
+import type { BranchPerformanceRow } from '../model/dashboard.mapper';
 
 /** Cột tiền căn phải, chữ số cùng bề rộng; `tone` đổi màu theo giá trị (hoàn tiền > 0 tô đỏ...). */
 function moneyColumn<T>(
@@ -35,16 +32,52 @@ export function fillTableWidth<T>(columns: ColumnsType<T>, extra = 0): string {
   return `max(100%, ${total}px)`;
 }
 
-/** Cột bảng doanh thu theo chi nhánh trên dashboard. */
-export const BRANCH_REVENUE_COLUMNS: ColumnsType<BranchRevenueDto> = [
-  { title: 'Chi nhánh', dataIndex: 'branchName', width: 150, ellipsis: true },
-  moneyColumn<BranchRevenueDto>('completedRevenue', 'Đã hoàn tất', undefined, 130),
-  col.number<BranchRevenueDto>('completedOrderCount', 'Số đơn', { width: 72 }),
-  moneyColumn<BranchRevenueDto>('expectedRevenue', 'Dự thu', () => 'text-slate-500', 130),
-  moneyColumn<BranchRevenueDto>('refundedAmount', 'Hoàn tiền', (value) =>
-    Number(value) > 0 ? 'text-rose-600' : 'text-slate-400',
-  130),
-  moneyColumn<BranchRevenueDto>('netRevenue', 'Thuần', () => 'font-semibold text-slate-900', 130),
+/** Cột bảng chi nhánh trong thẻ gộp: chấm màu trùng đường biểu đồ, thuần + tỷ trọng đứng đầu. */
+export const BRANCH_REVENUE_COLUMNS: ColumnsType<BranchPerformanceRow> = [
+  {
+    title: 'Chi nhánh',
+    dataIndex: 'branchName',
+    width: 170,
+    ellipsis: true,
+    render: (value: string, row) => (
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <span
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: row.color ?? '#cbd5e1' }}
+          aria-hidden
+        />
+        <span className="truncate font-medium text-slate-800">{value}</span>
+      </span>
+    ),
+  },
+  moneyColumn<BranchPerformanceRow>(
+    'netRevenue',
+    'Thuần',
+    () => 'font-semibold text-slate-900',
+    130,
+  ),
+  {
+    key: 'sharePercent',
+    dataIndex: 'sharePercent',
+    title: 'Tỷ trọng',
+    width: 90,
+    align: 'right',
+    className: 'tabular-nums whitespace-nowrap',
+    render: (value: number | null) => (
+      <span className="text-slate-600">
+        {value == null ? '—' : `${value.toFixed(value >= 10 ? 0 : 1)}%`}
+      </span>
+    ),
+  },
+  col.number<BranchPerformanceRow>('completedOrderCount', 'Số đơn', { width: 72 }),
+  moneyColumn<BranchPerformanceRow>('completedRevenue', 'Đã hoàn tất', undefined, 130),
+  moneyColumn<BranchPerformanceRow>('expectedRevenue', 'Dự thu', () => 'text-slate-500', 130),
+  moneyColumn<BranchPerformanceRow>(
+    'refundedAmount',
+    'Hoàn tiền',
+    (value) => (Number(value) > 0 ? 'text-rose-600' : 'text-slate-400'),
+    130,
+  ),
 ];
 
 /** Cột bảng khách mua nhiều nhất. */
@@ -78,7 +111,18 @@ export const TOP_PRODUCT_COLUMNS: ColumnsType<TopProductDto> = [
         <Avatar
           shape="square"
           size={40}
-          src={row.imageUrl && <img src={row.imageUrl} alt={value} width={40} height={40} loading="lazy" decoding="async" />}
+          src={
+            row.imageUrl && (
+              <img
+                src={row.imageUrl}
+                alt={value}
+                width={40}
+                height={40}
+                loading="lazy"
+                decoding="async"
+              />
+            )
+          }
           className="!shrink-0 !rounded-lg !border !border-slate-100"
         >
           {value.slice(0, 1)}

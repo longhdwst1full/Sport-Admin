@@ -1,6 +1,7 @@
 import { orderStatusPresentation } from '@/features/order-status';
 import { OrderStatusGroup, type OrderStatus } from '@/generated/api/orders/orders.schemas';
 import type {
+  BranchRevenueDto,
   BranchRevenueSeriesDto,
   OrderStatusCountDto,
   OverviewReportDto,
@@ -97,7 +98,8 @@ export interface KpiCard {
 export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey, string>> {
   const [year, month, day] = vietnamDateParts(now.toISOString());
   const startOfToday = new Date(Date.UTC(year, month - 1, day) - VIETNAM_OFFSET_MS).toISOString();
-  const query = (params: Record<string, string>) => `/orders?${new URLSearchParams(params).toString()}`;
+  const query = (params: Record<string, string>) =>
+    `/orders?${new URLSearchParams(params).toString()}`;
   return {
     netRevenue: query({ orderStatus: 'COMPLETED', completedFrom: range.from }),
     expectedRevenue: query({ orderStatus: 'DELIVERED', placedFrom: range.from }),
@@ -203,11 +205,45 @@ export interface BranchTrendLine {
 }
 
 /** Một kỳ của biểu đồ: nhãn trục/tooltip + doanh thu thuần của từng chi nhánh theo `dataKey`. */
-export type BranchTrendRow = { key: string; label: string; fullLabel: string } & Record<string, number | string>;
+export type BranchTrendRow = { key: string; label: string; fullLabel: string } & Record<
+  string,
+  number | string
+>;
 
 export interface BranchTrend {
   lines: BranchTrendLine[];
   rows: BranchTrendRow[];
+}
+
+/** Một dòng bảng chi nhánh dưới biểu đồ: màu trùng đường của chi nhánh (null nếu ngoài top màu) + tỷ trọng. */
+export interface BranchPerformanceRow extends BranchRevenueDto {
+  color: string | null;
+  /** % doanh thu thuần của chi nhánh trên tổng doanh thu thuần dương; null khi tổng ≤ 0. */
+  sharePercent: number | null;
+}
+
+/**
+ * Bảng chi nhánh của thẻ gộp "Chi nhánh": xếp theo doanh thu thuần giảm dần, gắn màu đường tương ứng trên biểu
+ * đồ (bảng thay cho chú giải) và tỷ trọng. Khớp theo TÊN chi nhánh vì API gom cả hai danh sách theo tên.
+ */
+export function toBranchPerformanceRows(
+  byBranch: readonly BranchRevenueDto[],
+  trend: BranchTrend,
+): BranchPerformanceRow[] {
+  const colorOf = new Map(trend.lines.map((line) => [line.name, line.color]));
+  const positiveTotal = byBranch.reduce((sum, row) => sum + Math.max(Number(row.netRevenue), 0), 0);
+  return [...byBranch]
+    .sort(
+      (left, right) =>
+        Number(right.netRevenue) - Number(left.netRevenue) ||
+        left.branchName.localeCompare(right.branchName),
+    )
+    .map((row) => ({
+      ...row,
+      color: colorOf.get(row.branchName) ?? null,
+      sharePercent:
+        positiveTotal > 0 ? (Math.max(Number(row.netRevenue), 0) / positiveTotal) * 100 : null,
+    }));
 }
 
 /**
@@ -222,11 +258,19 @@ export function toBranchTrend(
 ): BranchTrend {
   const populated = branchSeries.filter((branch) => branch.points.length > 0);
   if (populated.length === 0) return { lines: [], rows: [] };
-  const totalOf = (branch: BranchRevenueSeriesDto) => branch.points.reduce((sum, point) => sum + Number(point.netAmount), 0);
+  const totalOf = (branch: BranchRevenueSeriesDto) =>
+    branch.points.reduce((sum, point) => sum + Number(point.netAmount), 0);
   const top = [...populated]
-    .sort((left, right) => totalOf(right) - totalOf(left) || left.branchName.localeCompare(right.branchName))
+    .sort(
+      (left, right) =>
+        totalOf(right) - totalOf(left) || left.branchName.localeCompare(right.branchName),
+    )
     .slice(0, CHART_COLORS.length);
-  const lines = top.map((branch, index) => ({ dataKey: `branch${index}`, name: branch.branchName, color: CHART_COLORS[index] }));
+  const lines = top.map((branch, index) => ({
+    dataKey: `branch${index}`,
+    name: branch.branchName,
+    color: CHART_COLORS[index],
+  }));
   const keys = new Set(toPeriodKeys(range, granularity));
   top.forEach((branch) => branch.points.forEach((point) => keys.add(point.date)));
   const rows = [...keys]

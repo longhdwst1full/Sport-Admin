@@ -33,13 +33,14 @@ const PENDING_ORDER_COLUMNS: ColumnsType<OrderSummaryDto> = [
   {
     title: 'Khách hàng',
     key: 'recipient',
-    width: 200,
+    width: 220,
     ellipsis: true,
+    // UX: một dòng (tên · SĐT) để 10 đơn không kéo thẻ dài ra.
     render: (_: unknown, row) => (
-      <div className="min-w-0">
-        <div className="truncate">{row.recipient.name}</div>
-        <div className="text-xs text-slate-500">{row.recipient.phone}</div>
-      </div>
+      <span className="block truncate" title={`${row.recipient.name} · ${row.recipient.phone}`}>
+        {row.recipient.name}
+        <span className="text-xs text-slate-500"> · {row.recipient.phone}</span>
+      </span>
     ),
   },
   col.money<OrderSummaryDto>('grandTotal', 'Tổng tiền', { width: 150 }),
@@ -144,7 +145,7 @@ export function PendingOrdersCard() {
       tone="amber"
       icon={<ClockCircleOutlined />}
       title="Đơn chờ xác nhận"
-      description={`Duyệt đơn để kho có thể bắt đầu lấy hàng · hiện tối đa ${PENDING_ORDER_LIMIT} đơn`}
+      description={`Duyệt để kho bắt đầu lấy hàng · ${PENDING_ORDER_LIMIT} đơn mới nhất`}
       extra={
         rows.length > 0 ? (
           <>
@@ -167,14 +168,18 @@ export function PendingOrdersCard() {
         emptyText="Không còn đơn nào chờ xác nhận"
         skeleton={<TableSkeleton rows={3} />}
       >
-        <AdminTable<OrderSummaryDto>
-          rowKey="id"
-          size="small"
-          pagination={false}
-          dataSource={rows}
-          scroll={{ x: 760 }}
-          columns={columns}
-        />
+        {/* Bảng lấp thẻ có chiều cao cố định: header dính, chỉ thân bảng cuộn (`.dctd-fill`, `scroll.y` bật chế độ cuộn). */}
+        <div className="dctd-fill flex min-h-0 flex-1 flex-col">
+          <AdminTable<OrderSummaryDto>
+            rowKey="id"
+            size="small"
+            surface="page"
+            pagination={false}
+            dataSource={rows}
+            scroll={{ x: 760, y: 1 }}
+            columns={columns}
+          />
+        </div>
       </CardStateBody>
     </DashboardCard>
   );
