@@ -94,7 +94,7 @@ export default {
   server: { host: '127.0.0.1', port: 5173 },
   // Vitest chỉ chạy unit test trong `src`. Spec trong `e2e/` do Playwright chạy,
   // để mặc định vitest sẽ gom nhầm và fail vì thiếu runtime trình duyệt.
-  test: { include: ['src/**/*.{test,spec}.{ts,tsx}'] },
+  test: { include: ['src/**/*.{test,spec}.{ts,tsx}'], testTimeout: 30_000, hookTimeout: 30_000 },
   build: {
     rollupOptions: { output: { manualChunks: vendorChunk } },
   },

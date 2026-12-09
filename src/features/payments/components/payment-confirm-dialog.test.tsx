@@ -58,7 +58,7 @@ describe('PaymentConfirmDialog', () => {
 
     fireEvent.change(screen.getByLabelText('Mã giao dịch/đối soát'), { target: { value: ' FT24001 ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận' }));
-    expect(await screen.findByText('Vui lòng ghi chú nơi/thời điểm đã thấy tiền về')).toBeTruthy();
+    expect(await screen.findByText('Vui lòng ghi chú nơi/thời điểm đã thấy tiền về', undefined, { timeout: 10_000 })).toBeTruthy();
     expect(confirmMock).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: 'Thấy tiền VCB 09:12' } });

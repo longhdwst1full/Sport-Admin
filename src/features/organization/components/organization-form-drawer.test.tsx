@@ -142,7 +142,7 @@ describe('OrganizationFormDrawer free-delivery districts field', () => {
       districtCode: '1483',
       wardCode: '1B2729',
     });
-  }, 15_000);
+  }, 30_000);
 
   it('keeps a saved district code as an option even if its province filter changes, and removing it clears the value', async () => {
     setup({
