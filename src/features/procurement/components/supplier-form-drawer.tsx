@@ -11,11 +11,18 @@ import { getApiErrorMessage } from '@/lib/api/error';
 import { FormDrawer } from '@/foundation/overlay';
 
 type SupplierForm = Omit<CreateSupplierDto, 'address'> & {
-  provinceName?: string;
-  districtName?: string;
-  wardName?: string;
-  addressLine?: string;
+  /** Một ô địa chỉ duy nhất (số nhà, đường, phường, quận, tỉnh) thay cho bốn ô tách rời. */
+  address?: string;
 };
+
+/** Ghép địa chỉ đã lưu (có thể còn tách phường/quận/tỉnh từ dữ liệu cũ) thành một chuỗi hiển thị. */
+function formatAddress(address: SupplierDto['address']): string | undefined {
+  const text = [address?.addressLine, address?.ward, address?.district, address?.province]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(', ');
+  return text || undefined;
+}
 
 export function SupplierFormDrawer({
   open,
@@ -53,22 +60,19 @@ export function SupplierFormDrawer({
       email: editing.email ?? undefined,
       contactName: editing.contactName ?? undefined,
       note: editing.note ?? undefined,
-      provinceName: editing.address?.province ?? undefined,
-      districtName: editing.address?.district ?? undefined,
-      wardName: editing.address?.ward ?? undefined,
-      addressLine: editing.address?.addressLine ?? undefined,
+      address: formatAddress(editing.address),
     } : { code: '', name: '' });
   }, [editing, form, open]);
 
   const submit = (values: SupplierForm) => {
-    const address = values.addressLine || values.provinceName || values.districtName || values.wardName
-      ? {
-          addressLine: values.addressLine || null,
-          ward: values.wardName || null,
-          district: values.districtName || null,
-          province: values.provinceName || null,
-        }
-      : undefined;
+    const text = values.address?.trim();
+    // Không sửa ô địa chỉ thì giữ nguyên dữ liệu cũ (kể cả phần phường/quận/tỉnh đã tách riêng).
+    const unchanged = editing && text === formatAddress(editing.address);
+    const address = unchanged
+      ? editing.address ?? undefined
+      : text
+        ? { addressLine: text, ward: null, district: null, province: null }
+        : undefined;
     if (editing) {
       update.mutate({ id: editing.id, data: {
         expectedVersion: editing.version,
@@ -116,11 +120,10 @@ export function SupplierFormDrawer({
           <Form.Item name="contactName" label="Người liên hệ"><Input maxLength={255} /></Form.Item>
           <Form.Item name="phone" label="Số điện thoại"><Input maxLength={32} /></Form.Item>
           <Form.Item name="email" label="Email" rules={[{ type: 'email', message: 'Email không hợp lệ' }]}><Input maxLength={255} /></Form.Item>
-          <Form.Item name="provinceName" label="Tỉnh/thành"><Input /></Form.Item>
-          <Form.Item name="districtName" label="Quận/huyện"><Input /></Form.Item>
-          <Form.Item name="wardName" label="Phường/xã"><Input /></Form.Item>
-          <Form.Item name="addressLine" label="Địa chỉ chi tiết"><Input /></Form.Item>
         </div>
+        <Form.Item name="address" label="Địa chỉ" extra="Ghi đầy đủ: số nhà, đường, phường/xã, quận/huyện, tỉnh/thành.">
+          <Input maxLength={255} placeholder="VD: 12 Nguyễn Văn Linh, P. Tân Phong, Quận 7, TP. Hồ Chí Minh" />
+        </Form.Item>
         <Form.Item name="note" label="Ghi chú"><Input.TextArea rows={3} maxLength={2000} showCount /></Form.Item>
       </Form>
     </FormDrawer>
