@@ -23,6 +23,7 @@ import {
   packAdminFulfillment,
   pickAdminFulfillment,
   receiveAdminFulfillmentReturn,
+  recreateAdminFulfillmentCarrierShipment,
   reshipAdminFulfillment,
   retryAdminFulfillmentCarrierShipment,
   shipAdminFulfillment,
@@ -41,7 +42,7 @@ import {
 import { nextIdempotencyKey } from '@/shared/utils/idempotency';
 import { toSafeExternalUrl } from '@/shared/utils';
 
-type FulfillmentAction = 'pick' | 'pack' | 'ship' | 'deliver' | 'fail' | 'receive' | 'reship';
+type FulfillmentAction = 'pick' | 'pack' | 'ship' | 'deliver' | 'fail' | 'receive' | 'reship' | 'recreate';
 
 const actionPresentation: Record<FulfillmentAction, { title: string; okText: string; note: string }> = {
   pick: { title: 'Bắt đầu lấy hàng', okText: 'Bắt đầu lấy', note: 'Đơn phải được xác nhận trước khi nhân viên bắt đầu lấy hàng.' },
@@ -50,6 +51,7 @@ const actionPresentation: Record<FulfillmentAction, { title: string; okText: str
   deliver: { title: 'Xác nhận giao thành công', okText: 'Đã giao', note: 'Xác nhận khách đã nhận đủ hàng. Đơn COD vẫn cần ghi nhận thu tiền trước khi hoàn tất.' },
   fail: { title: 'Ghi nhận giao thất bại', okText: 'Xác nhận thất bại', note: 'Hàng sẽ chuyển sang trạng thái đang quay về đúng kho xuất.' },
   receive: { title: 'Kho nhận lại hàng', okText: 'Nhận hàng hoàn', note: 'Chỉ hàng SELLABLE được cộng lại vào tồn có thể bán.' },
+  recreate: { title: 'Tạo lại vận đơn GHN', okText: 'Tạo lại', note: 'Hệ thống huỷ mã vận đơn cũ ở GHN nếu được; không huỷ được thì vẫn gỡ mã cũ khỏi đơn rồi tạo vận đơn mới với mã mới. Kiểm tra lại mã cũ trên cổng GHN sau khi tạo.' },
   reship: { title: 'Giao lại đơn hàng', okText: 'Mở lần giao mới', note: 'Giữ chỗ lại tồn kho của đơn và xoá mã vận đơn cũ. Hàng hoàn SELLABLE chuyển về Đã đóng gói; hàng hỏng/thiếu chuyển về Đang lấy hàng để lấy hàng khác. Tồn chỉ bị trừ khi bàn giao vận chuyển lần mới.' },
 };
 
@@ -82,6 +84,11 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
     || fulfillment?.shippingMethod === 'STANDARD_DELIVERY' || fulfillment?.shippingMethod === 'THIRD_PARTY';
   // GHN owns delivery outcome after handover; do not offer manual success/failure that can contradict its webhook.
   const waitingForCarrier = fulfillment?.status === 'SHIPPED' && fulfillment?.carrierCode === 'GHN';
+
+  // Đã có mã GHN tự tạo (CREATED) và đơn chưa kết thúc: cho tạo lại khi mã cũ bị huỷ/sai ở GHN.
+  const canRecreate = canShip && Boolean(fulfillment?.trackingNo) && fulfillment?.carrierCode === 'GHN'
+    && fulfillment?.carrierShipmentStatus === 'CREATED'
+    && ['PENDING', 'PICKING', 'PACKED', 'SHIPPED'].includes(fulfillment?.status ?? '');
 
   const availableActions = useMemo(() => {
     if (!fulfillment) return [] as FulfillmentAction[];
@@ -173,6 +180,7 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
           }),
         }, request);
       }
+      if (action === 'recreate') return recreateAdminFulfillmentCarrierShipment(fulfillment.id, { reason: normalizedNote });
       if (action === 'deliver') return deliverAdminFulfillment(fulfillment.id, transition, request);
       if (action === 'fail') {
         return failAdminFulfillmentDelivery(fulfillment.id, {
@@ -230,7 +238,9 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
   }
   if (!fulfillment) return null;
 
-  const requiresReason = action === 'fail' || action === 'receive' || action === 'reship';
+  // GHN đang vận chuyển: đổi tay kết quả giao (đã giao/thất bại) và tạo lại vận đơn đều bắt buộc có lý do.
+  const requiresReason = action === 'fail' || action === 'receive' || action === 'reship' || action === 'recreate'
+    || (action === 'deliver' && waitingForCarrier);
   const isValid = !requiresReason || note.trim().length >= 5;
   const noteError =
     requiresReason && note.length > 0 && note.trim().length < 5 ? 'Lý do tối thiểu 5 ký tự' : undefined;
@@ -297,14 +307,15 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
           ),
         }))}
       />
-      {waitingForCarrier && <Alert type="info" showIcon message="GHN đang vận chuyển" description="Kết quả giao hàng được cập nhật tự động qua webhook GHN. Không đổi tay sang Đã giao hoặc Giao thất bại." />}
-      {availableActions.length > 0 && (
+      {waitingForCarrier && <Alert type="info" showIcon message="GHN đang vận chuyển" description="Kết quả giao hàng ưu tiên cập nhật tự động qua webhook GHN. Nếu webhook không về, có thể đổi tay sang Đã giao hoặc Giao thất bại, bắt buộc nhập lý do." />}
+      {(availableActions.length > 0 || canRecreate) && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+          {canRecreate && <Button icon={<RedoOutlined />} onClick={() => setAction('recreate')}>Tạo lại đơn lên GHN</Button>}
           {availableActions.includes('pick') && <Button icon={<InboxOutlined />} onClick={() => setAction('pick')}>Lấy hàng</Button>}
           {availableActions.includes('pack') && <Button icon={<CheckCircleOutlined />} onClick={() => setAction('pack')}>Đóng gói</Button>}
           {availableActions.includes('ship') && <Button type="primary" icon={<RocketOutlined />} onClick={() => setAction('ship')}>Bàn giao vận chuyển</Button>}
-          {availableActions.includes('deliver') && <Button disabled={waitingForCarrier} type="primary" icon={<CheckCircleOutlined />} onClick={() => setAction('deliver')}>Đã giao hàng</Button>}
-          {availableActions.includes('fail') && <Button disabled={waitingForCarrier} danger icon={<RollbackOutlined />} onClick={() => setAction('fail')}>Giao thất bại</Button>}
+          {availableActions.includes('deliver') && <Button type="primary" icon={<CheckCircleOutlined />} onClick={() => setAction('deliver')}>Đã giao hàng</Button>}
+          {availableActions.includes('fail') && <Button danger icon={<RollbackOutlined />} onClick={() => setAction('fail')}>Giao thất bại</Button>}
           {availableActions.includes('receive') && <Button type="primary" icon={<InboxOutlined />} onClick={() => setAction('receive')}>Kho nhận hàng hoàn</Button>}
           {availableActions.includes('reship') && <Button type="primary" icon={<RedoOutlined />} onClick={() => setAction('reship')}>Giao lại</Button>}
         </div>

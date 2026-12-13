@@ -317,6 +317,54 @@ paths:
         - Admin Fulfillments
       x-required-permissions:
         - fulfillment.ship
+  /api/v1/admin/fulfillments/{id}/carrier-shipment/recreate:
+    post:
+      description: Áp cho giao vận đã có mã GHN (CREATED) của đơn chưa huỷ. Huỷ mã cũ ở GHN nếu được; không huỷ được thì vẫn gỡ mã cũ khỏi đơn. Mã gửi GHN lần này có hậu tố -G<n>. Bắt buộc có lý do. 409 FULFILLMENT_CARRIER_SHIPMENT_NOT_RECREATABLE khi không đủ điều kiện.
+      operationId: recreateAdminFulfillmentCarrierShipment
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecreateCarrierShipmentDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FulfillmentDetailDto"
+        "401":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "404":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+        "409":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
+      security:
+        - bearer: []
+      summary: Huỷ vận đơn GHN cũ và tạo vận đơn GHN mới cho đơn
+      tags:
+        - Admin Fulfillments
+      x-required-permissions:
+        - fulfillment.ship
   /api/v1/admin/fulfillments/{id}/label:
     post:
       operationId: createAdminFulfillmentLabel
@@ -835,6 +883,16 @@ components:
       required:
         - expectedVersion
         - condition
+        - reason
+    RecreateCarrierShipmentDto:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Lý do tạo lại vận đơn (ghi vào nhật ký)
+      required:
         - reason
     ReshipFulfillmentDto:
       type: object
