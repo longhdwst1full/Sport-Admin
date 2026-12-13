@@ -32,6 +32,15 @@ export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
 export const PRODUCT_TYPE_OPTIONS = toOptions<ProductType>(PRODUCT_TYPE_LABEL);
 
 /**
+ * Hai trục chọn phiên bản ở trang sản phẩm `[tên trường, nhãn, gợi ý]`; để trống thì storefront hiện
+ * danh sách theo tên biến thể.
+ */
+export const VARIANT_OPTION_FIELDS = [
+  ['color', 'Màu', 'Ví dụ: Đen'],
+  ['size', 'Size', 'Ví dụ: M'],
+] as const;
+
+/**
  * Ô kích thước của một SKU `[tên trường, nhãn, giá trị nhỏ nhất, hệ số quy đổi]` — cùng thứ tự ở form Tạo,
  * thêm SKU và sửa SKU. Khối lượng cho phép 0 (hàng số).
  *

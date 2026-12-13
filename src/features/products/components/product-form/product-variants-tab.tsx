@@ -4,7 +4,7 @@ import { Controller, type UseFieldArrayReturn, type UseFormReturn } from 'react-
 import { MoneyInput } from '@/foundation/inputs/money-input';
 import { FormSection } from '@/foundation/layout/form-section';
 import { ProductType } from '@/generated/api/catalog/catalog.schemas';
-import { AUTO_GENERATED_CODE_HINT, VARIANT_DIMENSION_FIELDS } from '../../constants/product-list.constants';
+import { AUTO_GENERATED_CODE_HINT, VARIANT_DIMENSION_FIELDS, VARIANT_OPTION_FIELDS } from '../../constants/product-list.constants';
 import { emptyVariant, type ProductFormValues } from '../../model/product-form.mapper';
 import { FieldItem, VariantNumberInput } from './form-field-parts';
 
@@ -87,6 +87,15 @@ export function ProductVariantsTab({
                   render={({ field }) => <Input {...field} maxLength={255} placeholder="Ví dụ: Đen - Size 40" />}
                 />
               </FieldItem>
+              {VARIANT_OPTION_FIELDS.map(([fieldName, label, placeholder]) => (
+                <FieldItem key={fieldName} label={label} error={errors?.[index]?.[fieldName]}>
+                  <Controller
+                    name={`variants.${index}.${fieldName}`}
+                    control={form.control}
+                    render={({ field }) => <Input {...field} value={field.value ?? ''} maxLength={64} placeholder={placeholder} />}
+                  />
+                </FieldItem>
+              ))}
               {VARIANT_DIMENSION_FIELDS.map(([fieldName, label, min, scale]) => (
                 <FieldItem key={fieldName} label={label} error={errors?.[index]?.[fieldName]}>
                   <Controller

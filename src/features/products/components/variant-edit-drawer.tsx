@@ -7,7 +7,7 @@ import { FormDrawer } from '@/foundation/overlay';
 import { useUpdateAdminProductVariant } from '@/generated/api/catalog/catalog';
 import type { ProductVariantDto } from '@/generated/api/catalog/catalog.schemas';
 import { getApiErrorMessage, getApiFieldErrors } from '@/lib/api/error';
-import { VARIANT_DIMENSION_FIELDS } from '../constants/product-list.constants';
+import { VARIANT_DIMENSION_FIELDS, VARIANT_OPTION_FIELDS } from '../constants/product-list.constants';
 import { VARIANT_FIELD_RULES } from '../model/product-form.schema';
 import { toUpdateVariantDto, toVariantEditValues, type VariantEditValues } from '../model/variant-edit.mapper';
 import { FieldItem, VariantNumberInput } from './product-form/form-field-parts';
@@ -15,6 +15,8 @@ import { FieldItem, VariantNumberInput } from './product-form/form-field-parts';
 /** Cùng luật ô với form Tạo; riêng khối lượng bắt buộc vì PATCH gửi đủ các ô. SKU/barcode chỉ đọc. */
 const schema: yup.ObjectSchema<VariantEditValues> = yup.object({
   name: VARIANT_FIELD_RULES.name,
+  color: VARIANT_FIELD_RULES.color,
+  size: VARIANT_FIELD_RULES.size,
   weightGrams: VARIANT_FIELD_RULES.weightGrams.typeError('Nhập khối lượng').required('Nhập khối lượng'),
   lengthMm: VARIANT_FIELD_RULES.lengthMm,
   widthMm: VARIANT_FIELD_RULES.widthMm,
@@ -87,6 +89,15 @@ export function VariantEditDrawer({
           <Controller name="name" control={control} render={({ field }) => <Input {...field} maxLength={255} />} />
         </FieldItem>
         <div className="grid grid-cols-2 gap-3">
+          {VARIANT_OPTION_FIELDS.map(([name, label, placeholder]) => (
+            <FieldItem key={name} label={label} error={errors[name]}>
+              <Controller
+                name={name}
+                control={control}
+                render={({ field }) => <Input {...field} value={field.value ?? ''} maxLength={64} placeholder={placeholder} />}
+              />
+            </FieldItem>
+          ))}
           {VARIANT_DIMENSION_FIELDS.map(([name, label, min, scale]) => (
             <FieldItem key={name} label={label} required={name === 'weightGrams'} error={errors[name]}>
               <Controller

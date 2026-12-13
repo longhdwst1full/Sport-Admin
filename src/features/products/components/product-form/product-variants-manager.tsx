@@ -16,7 +16,7 @@ import {
 import { ProductType, type ProductVariantDto, type ProductVariantStatus } from '@/generated/api/catalog/catalog.schemas';
 import { getApiErrorMessage } from '@/lib/api/error';
 import { formatMoney } from '@/lib/format/money';
-import { AUTO_GENERATED_CODE_HINT, VARIANT_DIMENSION_FIELDS } from '../../constants/product-list.constants';
+import { AUTO_GENERATED_CODE_HINT, VARIANT_DIMENSION_FIELDS, VARIANT_OPTION_FIELDS } from '../../constants/product-list.constants';
 import { PRODUCT_VARIANT_STATUS_PRESENTATION } from '../../constants/product-status.constants';
 import { VARIANT_FIELD_RULES } from '../../model/product-form.schema';
 import { toCreateVariantDto, type VariantFieldValues } from '../../model/variant-edit.mapper';
@@ -188,6 +188,15 @@ function NewVariantForm({ productId, onCreated }: { productId: string; onCreated
         <FieldItem label="Tên biến thể" required error={errors.name}>
           <Controller name="name" control={variantForm.control} render={({ field }) => <Input {...field} maxLength={255} placeholder="Ví dụ: Đen - Size 40" />} />
         </FieldItem>
+        {VARIANT_OPTION_FIELDS.map(([name, label, placeholder]) => (
+          <FieldItem key={name} label={label} error={errors[name]}>
+            <Controller
+              name={name}
+              control={variantForm.control}
+              render={({ field }) => <Input {...field} value={field.value ?? ''} maxLength={64} placeholder={placeholder} />}
+            />
+          </FieldItem>
+        ))}
         {VARIANT_DIMENSION_FIELDS.map(([name, label, min, scale]) => (
           <FieldItem key={name} label={label} error={errors[name]}>
             <Controller

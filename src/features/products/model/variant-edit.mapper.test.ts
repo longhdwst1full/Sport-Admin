@@ -16,6 +16,8 @@ describe('variant edit mapping', () => {
     expect(values).not.toHaveProperty('barcode');
     expect(toUpdateVariantDto({ ...values, name: ' Size L ' }, 3)).toEqual({
       name: 'Size L',
+      color: null,
+      size: null,
       weightGrams: 0,
       lengthMm: null,
       widthMm: null,
@@ -29,6 +31,14 @@ describe('variant edit mapping', () => {
       name: 'Size L',
       weightGrams: 0,
       lengthMm: 300,
+    });
+  });
+
+  it('gửi Màu/Size đã cắt khoảng trắng, ô trống thì bỏ khi tạo', () => {
+    expect(toCreateVariantDto({ name: 'Đen M', color: ' Đen ', size: '  ' })).toEqual({
+      name: 'Đen M',
+      color: 'Đen',
+      weightGrams: 0,
     });
   });
 });

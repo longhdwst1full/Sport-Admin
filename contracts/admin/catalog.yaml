@@ -2741,6 +2741,12 @@ components:
           description: Bỏ trống thì backend sinh EAN-13 nội bộ (đầu số 2).
         name:
           type: string
+        color:
+          type: string
+          maxLength: 64
+        size:
+          type: string
+          maxLength: 64
         weightGrams:
           type: number
           default: 0
@@ -2769,6 +2775,12 @@ components:
           description: Bỏ trống thì backend sinh EAN-13 nội bộ (đầu số 2).
         name:
           type: string
+        color:
+          type: string
+          maxLength: 64
+        size:
+          type: string
+          maxLength: 64
         weightGrams:
           type: number
           default: 0
@@ -2838,6 +2850,10 @@ components:
           type: string
           nullable: true
           description: Immutable SKU of defaultVariantId
+        variantCount:
+          type: integer
+          example: 2
+          description: "Số SKU của sản phẩm (storefront: chỉ SKU đang bán được). Lớn hơn 1 thì khách phải tự chọn phiên bản, không quick-add."
         productNo:
           type: string
         name:
@@ -2919,6 +2935,7 @@ components:
             pattern: ^[1-9][0-9]*$
       required:
         - id
+        - variantCount
         - productNo
         - name
         - slug
@@ -3211,6 +3228,10 @@ components:
           type: string
           nullable: true
           description: Immutable SKU of defaultVariantId
+        variantCount:
+          type: integer
+          example: 2
+          description: "Số SKU của sản phẩm (storefront: chỉ SKU đang bán được). Lớn hơn 1 thì khách phải tự chọn phiên bản, không quick-add."
         productNo:
           type: string
         name:
@@ -3255,6 +3276,7 @@ components:
           description: Có ít nhất một SKU đang bán còn hàng ở một kho chi nhánh đang hoạt động. Có trong mọi response danh sách và chi tiết; response của lệnh ghi không tính. Không lộ số lượng tồn.
       required:
         - id
+        - variantCount
         - productNo
         - name
         - slug
@@ -3281,6 +3303,14 @@ components:
           type: string
         name:
           type: string
+        color:
+          type: string
+          nullable: true
+          description: Màu; trục chọn ở trang sản phẩm
+        size:
+          type: string
+          nullable: true
+          description: Kích cỡ; trục chọn ở trang sản phẩm
         weightGrams:
           type: number
           minimum: 0
@@ -3550,6 +3580,14 @@ components:
         barcode:
           type: string
           nullable: true
+        color:
+          type: string
+          nullable: true
+          maxLength: 64
+        size:
+          type: string
+          nullable: true
+          maxLength: 64
         weightGrams:
           type: number
           minimum: 0

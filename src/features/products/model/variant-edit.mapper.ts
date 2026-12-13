@@ -8,6 +8,8 @@ import type { CreateVariantDto, ProductVariantDto, UpdateVariantDto } from '@/ge
  */
 export interface VariantFieldValues {
   name: string;
+  color?: string;
+  size?: string;
   weightGrams?: number;
   lengthMm?: number;
   widthMm?: number;
@@ -16,6 +18,8 @@ export interface VariantFieldValues {
 
 export interface VariantEditValues {
   name: string;
+  color?: string;
+  size?: string;
   weightGrams: number;
   lengthMm?: number;
   widthMm?: number;
@@ -25,6 +29,8 @@ export interface VariantEditValues {
 /** Form → payload thêm SKU; không gửi `sku`/`barcode` để API tự sinh, ô kích thước trống bỏ khỏi payload. */
 export const toCreateVariantDto = (values: VariantFieldValues): CreateVariantDto => ({
   name: values.name.trim(),
+  ...(values.color?.trim() ? { color: values.color.trim() } : {}),
+  ...(values.size?.trim() ? { size: values.size.trim() } : {}),
   weightGrams: values.weightGrams ?? 0,
   ...(values.lengthMm === undefined ? {} : { lengthMm: values.lengthMm }),
   ...(values.widthMm === undefined ? {} : { widthMm: values.widthMm }),
@@ -33,6 +39,8 @@ export const toCreateVariantDto = (values: VariantFieldValues): CreateVariantDto
 
 export const toVariantEditValues = (variant: ProductVariantDto): VariantEditValues => ({
   name: variant.name,
+  color: variant.color ?? undefined,
+  size: variant.size ?? undefined,
   weightGrams: variant.weightGrams,
   lengthMm: variant.lengthMm ?? undefined,
   widthMm: variant.widthMm ?? undefined,
@@ -45,6 +53,9 @@ export const toUpdateVariantDto = (
 ): UpdateVariantDto => ({
   // CONTRACT: không gửi `barcode` — barcode do hệ thống sinh, PATCH bỏ trường này thì giữ nguyên.
   name: values.name.trim(),
+  // Ô xoá trắng phải gửi null để API gỡ giá trị cũ.
+  color: values.color?.trim() || null,
+  size: values.size?.trim() || null,
   weightGrams: values.weightGrams,
   lengthMm: values.lengthMm ?? null,
   widthMm: values.widthMm ?? null,

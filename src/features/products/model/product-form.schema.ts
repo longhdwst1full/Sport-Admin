@@ -11,6 +11,8 @@ const hasOpeningStock = (values: ProductFormValues) =>
 /** Luật ô biến thể dùng chung cho form Tạo, thêm SKU sau tạo và sửa SKU — ba nơi không được lệch nhau. */
 export const VARIANT_FIELD_RULES = {
   name: yup.string().trim().required('Nhập tên biến thể').max(255, 'Tối đa 255 ký tự'),
+  color: yup.string().trim().max(64, 'Tối đa 64 ký tự').optional(),
+  size: yup.string().trim().max(64, 'Tối đa 64 ký tự').optional(),
   weightGrams: yup.number().integer('Khối lượng phải là số nguyên').min(0, 'Tối thiểu 0').optional(),
   lengthMm: yup.number().integer('Chiều dài tối đa 1 chữ số thập phân (cm)').min(1, 'Tối thiểu 0,1 cm').optional(),
   widthMm: yup.number().integer('Chiều rộng tối đa 1 chữ số thập phân (cm)').min(1, 'Tối thiểu 0,1 cm').optional(),
@@ -98,7 +100,7 @@ export const PRODUCT_FORM_DEFAULTS: ProductFormValues = {
 
 /** Tên trường lỗi của API → ô của form (khác tên ở đúng một chỗ). */
 const API_VARIANT_FIELD: Record<string, string> = { initialPriceAmount: 'price' };
-const VARIANT_FORM_FIELD = /^(name|weightGrams|lengthMm|widthMm|heightMm|openingQuantity|price)$/;
+const VARIANT_FORM_FIELD = /^(name|color|size|weightGrams|lengthMm|widthMm|heightMm|openingQuantity|price)$/;
 
 export type ProductApiFieldTarget =
   | { kind: 'field'; path: FieldPath<ProductFormValues> }

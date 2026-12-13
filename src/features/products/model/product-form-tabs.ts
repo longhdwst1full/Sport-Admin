@@ -32,7 +32,7 @@ const BASIC_INFO_FIELDS = [
   'description',
 ] as const satisfies ReadonlyArray<FieldPath<ProductFormValues>>;
 
-const VARIANT_FIELDS = ['name', 'weightGrams', 'lengthMm', 'widthMm', 'heightMm', 'price'] as const;
+const VARIANT_FIELDS = ['name', 'color', 'size', 'weightGrams', 'lengthMm', 'widthMm', 'heightMm', 'price'] as const;
 
 /**
  * Trường của form thuộc tab nào — chỉ để biết lỗi rơi vào tab nào mà nhảy tới.
