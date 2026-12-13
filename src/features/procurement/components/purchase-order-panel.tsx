@@ -25,7 +25,7 @@ import { PurchaseOrderDetailDrawer } from './purchase-order-detail-drawer';
 import { PurchaseOrderFormDrawer } from './purchase-order-form-drawer';
 
 const PURCHASE_ORDER_DATA_COLUMNS: ColumnsType<PurchaseOrderSummaryDto> = [
-  col.text<PurchaseOrderSummaryDto>('poNo', 'Số PO', { width: 180 }),
+  col.text<PurchaseOrderSummaryDto>('poNo', 'Số đơn mua', { width: 180 }),
   { title: 'Nhà cung cấp', width: 240, render: (_, row) => <div><div className="font-medium">{row.supplier.name}</div><div className="text-xs text-slate-500">{row.supplier.code}</div></div> },
   { title: 'Kho nhận', width: 210, render: (_, row) => partyLabel(row.warehouse) },
   col.status<PurchaseOrderSummaryDto, PurchaseOrderStatus>('status', 'Trạng thái', purchaseOrderStatusPresentation),
@@ -78,7 +78,7 @@ export function PurchaseOrderPanel() {
       pagination={list.pagination(query.data?.meta.total ?? 0, 'đơn mua hàng')}
       searchValue={list.searchValue}
       onSearch={list.onSearch}
-      searchPlaceholder="Tìm số PO"
+      searchPlaceholder="Tìm số đơn mua"
       filters={<Select allowClear className="!w-48" value={status} onChange={(value?: string) => list.setFilter('status', value)} placeholder="Trạng thái" options={purchaseOrderStatusOptions} />}
       create={{ permission: 'purchase.order.create', label: 'Tạo đơn mua hàng', onClick: list.openCreate }}
       onOpen={openDetail}

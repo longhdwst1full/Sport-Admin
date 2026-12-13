@@ -23,7 +23,7 @@ import { ProcurementListPanel } from './procurement-list-panel';
 
 const GOODS_RECEIPT_COLUMNS: ColumnsType<GoodsReceiptSummaryDto> = [
   col.text<GoodsReceiptSummaryDto>('receiptNo', 'Số phiếu', { width: 190 }),
-  { title: 'Loại', dataIndex: 'receiptType', width: 140, render: (value: GoodsReceiptType) => goodsReceiptTypeLabels[value] ?? value },
+  { title: 'Loại', dataIndex: 'receiptType', width: 240, render: (value: GoodsReceiptType) => goodsReceiptTypeLabels[value] ?? value },
   { title: 'Nhà cung cấp', width: 240, render: (_, row) => partyLabel(row.supplier) },
   { title: 'Kho', width: 210, render: (_, row) => partyLabel(row.warehouse) },
   col.status<GoodsReceiptSummaryDto, GoodsReceiptStatus>('status', 'Trạng thái', goodsReceiptStatusPresentation, { width: 140 }),

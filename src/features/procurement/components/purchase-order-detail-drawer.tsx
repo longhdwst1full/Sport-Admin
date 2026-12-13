@@ -36,7 +36,7 @@ const TRANSITIONS: Record<TransitionAction, { label: string; permission: string;
   submit: { label: 'Nộp duyệt', permission: 'purchase.order.create', consequence: 'Thao tác dùng phiên bản hiện tại để tránh ghi đè thay đổi mới hơn.', run: submitPurchaseOrder },
   approve: { label: 'Duyệt', permission: 'purchase.order.approve', consequence: 'Hệ thống sẽ kiểm tra maker-checker và cấp duyệt.', run: approvePurchaseOrder },
   approveFinance: { label: 'Duyệt tài chính', permission: 'purchase.order.approve.finance', consequence: 'Hệ thống sẽ kiểm tra maker-checker và cấp duyệt.', run: approvePurchaseOrderFinance },
-  close: { label: 'Đóng PO', permission: 'purchase.order.approve', consequence: 'Thao tác dùng phiên bản hiện tại để tránh ghi đè thay đổi mới hơn.', run: closePurchaseOrder },
+  close: { label: 'Đóng đơn mua', permission: 'purchase.order.approve', consequence: 'Thao tác dùng phiên bản hiện tại để tránh ghi đè thay đổi mới hơn.', run: closePurchaseOrder },
 };
 const isTransition = (action: ProcurementAction): action is TransitionAction => action in TRANSITIONS;
 
@@ -75,11 +75,11 @@ export function PurchaseOrderDetailDrawer({ id, onClose, onEdit }: { id?: string
   };
   const cancel = (current: PurchaseOrderDetailDto) => confirmWithReason({
     title: `Huỷ đơn mua hàng ${current.poNo}?`,
-    consequence: 'Đơn mua hàng sẽ bị huỷ và không thể nhận hàng theo PO này.',
-    okText: 'Huỷ PO',
+    consequence: 'Đơn mua hàng sẽ bị huỷ và không thể nhận hàng theo đơn này.',
+    okText: 'Huỷ đơn mua',
     placeholder: 'Lý do huỷ (bắt buộc)',
     minLength: CANCEL_REASON_MIN_LENGTH,
-    onOk: (reason) => command(current.id, () => cancelPurchaseOrder(current.id, { expectedVersion: current.version, reason }), 'Đã huỷ PO.'),
+    onOk: (reason) => command(current.id, () => cancelPurchaseOrder(current.id, { expectedVersion: current.version, reason }), 'Đã huỷ đơn mua.'),
   });
 
   const transitionButton = (current: PurchaseOrderDetailDto, action: TransitionAction) => {
@@ -102,7 +102,7 @@ export function PurchaseOrderDetailDrawer({ id, onClose, onEdit }: { id?: string
       actions={detail && <Space wrap>
         {actions.includes('edit') && <PermissionGate permission="purchase.order.create"><Button onClick={() => onEdit(detail)}>Sửa</Button></PermissionGate>}
         {actions.filter(isTransition).map((action) => transitionButton(detail, action))}
-        {actions.includes('cancel') && <PermissionGate permission="purchase.order.create"><Button danger onClick={() => cancel(detail)}>Huỷ PO</Button></PermissionGate>}
+        {actions.includes('cancel') && <PermissionGate permission="purchase.order.create"><Button danger onClick={() => cancel(detail)}>Huỷ đơn mua</Button></PermissionGate>}
       </Space>}
     >
       {detail && <div className="space-y-5">

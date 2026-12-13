@@ -43,8 +43,8 @@ export const supplierReturnStatusPresentation: Record<SupplierReturnStatus, Stat
 };
 
 export const goodsReceiptTypeLabels: Record<GoodsReceiptType, string> = {
-  [GoodsReceiptType.WITH_PO]: 'Nhập theo PO',
-  [GoodsReceiptType.DIRECT_RECEIPT]: 'Nhập trực tiếp',
+  [GoodsReceiptType.WITH_PO]: 'Nhập theo đơn mua hàng',
+  [GoodsReceiptType.DIRECT_RECEIPT]: 'Nhập trực tiếp (không có đơn mua)',
 };
 
 export const approvalLevelLabels: Record<PurchaseOrderApprovalLevel, string> = {

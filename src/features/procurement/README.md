@@ -1,10 +1,10 @@
 # Admin Procurement — maintenance note
 
-> **Document version:** 1.5.0
+> **Document version:** 1.6.0
 >
 > **Last updated:** 2026-12-13
 >
-> **Change summary:** Đơn mua hàng nhập VAT đầu vào một lần cho cả đơn (đơn cũ nhiều mức giữ ô từng dòng); Form nhà cung cấp dùng một ô địa chỉ duy nhất (ghép/giữ nguyên phần tách cũ); Tab đang mở, ô tìm, bộ lọc và trang nằm trên URL (chỉ mount tab đang chọn); khung danh sách/lệnh/lưu nháp dùng chung (`ProcurementListPanel`, `useProcurementListState`, `useDocumentCommand`, `useDocumentSave`); lookup tách theo loại và chỉ chạy khi form mở; trạng thái qua `StatusTag` + presentation map; huỷ chứng từ qua `useConfirmWithReason`.
+> **Change summary:** Bỏ viết tắt PO trên nhãn người dùng ("đơn mua"), loại phiếu nhập có mô tả rõ; Đơn mua hàng nhập VAT đầu vào một lần cho cả đơn (đơn cũ nhiều mức giữ ô từng dòng); Form nhà cung cấp dùng một ô địa chỉ duy nhất (ghép/giữ nguyên phần tách cũ); Tab đang mở, ô tìm, bộ lọc và trang nằm trên URL (chỉ mount tab đang chọn); khung danh sách/lệnh/lưu nháp dùng chung (`ProcurementListPanel`, `useProcurementListState`, `useDocumentCommand`, `useDocumentSave`); lookup tách theo loại và chỉ chạy khi form mở; trạng thái qua `StatusTag` + presentation map; huỷ chứng từ qua `useConfirmWithReason`.
 
 ## Phạm vi
 
@@ -49,6 +49,7 @@
 
 | Version | Date | Change summary | Source |
 | --- | --- | --- | --- |
+| 1.6.0 | 2026-12-13 | Nhãn rõ nghĩa: "Nhập theo đơn mua hàng" / "Nhập trực tiếp (không có đơn mua)" kèm dòng giải thích dưới ô Loại phiếu; "PO" đổi thành "đơn mua" ở cột, nút và thông báo. | PROC-LABEL-CLARITY |
 | 1.5.0 | 2026-12-13 | Form đơn mua hàng: một ô "VAT đầu vào (%)" cho cả đơn thay cột VAT từng dòng; đơn cũ có nhiều mức VAT vẫn hiện ô từng dòng. | PO-VAT-ONE-FIELD |
 | 1.4.0 | 2026-12-13 | Form nhà cung cấp: một ô "Địa chỉ" thay bốn ô tỉnh/quận/phường/chi tiết; không sửa ô thì giữ nguyên dữ liệu địa chỉ cũ. | SUPPLIER-ADDRESS-ONE-FIELD |
 | 1.3.0 | 2026-10-10 | Tab đang mở, ô tìm, bộ lọc và trang nằm trên URL (chỉ mount tab đang chọn); khung danh sách/lệnh/lưu nháp dùng chung (`ProcurementListPanel`, `useProcurementListState`, `useDocumentCommand`, `useDocumentSave`); lookup tách theo loại và chỉ chạy khi form mở; trạng thái qua `StatusTag` + presentation map; huỷ chứng từ qua `useConfirmWithReason`. | REFACTOR-ADMIN-POLISH |

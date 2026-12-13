@@ -63,7 +63,7 @@ export function PoReceiptItemsFields({ purchaseOrder }: { purchaseOrder?: Purcha
     validator: async (_, items: unknown[]) => {
       if (!items?.length) throw new Error('Cần ít nhất một dòng hàng.');
       const ids = items.map((item) => (item as { purchaseOrderItemId?: string }).purchaseOrderItemId);
-      if (ids.some((id) => !id) || new Set(ids).size !== ids.length) throw new Error('Mỗi dòng PO chỉ được chọn một lần.');
+      if (ids.some((id) => !id) || new Set(ids).size !== ids.length) throw new Error('Mỗi dòng của đơn mua chỉ được chọn một lần.');
     },
   }]}>
     {(fields, { add, remove }, { errors }) => <div className="space-y-3">
