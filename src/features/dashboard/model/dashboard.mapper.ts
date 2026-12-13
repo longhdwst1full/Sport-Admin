@@ -194,7 +194,7 @@ export function toRevenueSeries(
       return {
         key,
         ...toPeriodLabels(key, granularity),
-        amount: point ? Number(point.netAmount) : 0,
+        amount: point ? Number(point.amount) : 0,
         orders: point?.orderCount ?? 0,
       };
     });
@@ -207,7 +207,7 @@ export interface BranchTrendLine {
   color: string;
 }
 
-/** Một kỳ của biểu đồ: nhãn trục/tooltip + doanh thu thuần của từng chi nhánh theo `dataKey`. */
+/** Một kỳ của biểu đồ: nhãn trục/tooltip + doanh thu của từng chi nhánh theo `dataKey`. */
 export type BranchTrendRow = { key: string; label: string; fullLabel: string } & Record<
   string,
   number | string
@@ -221,12 +221,12 @@ export interface BranchTrend {
 /** Một dòng bảng chi nhánh dưới biểu đồ: màu trùng đường của chi nhánh (null nếu ngoài top màu) + tỷ trọng. */
 export interface BranchPerformanceRow extends BranchRevenueDto {
   color: string | null;
-  /** % doanh thu thuần của chi nhánh trên tổng doanh thu thuần dương; null khi tổng ≤ 0. */
+  /** % doanh thu của chi nhánh trên tổng doanh thu dương (chưa trừ hoàn tiền); null khi tổng ≤ 0. */
   sharePercent: number | null;
 }
 
 /**
- * Bảng chi nhánh của thẻ gộp "Chi nhánh": xếp theo doanh thu thuần giảm dần, gắn màu đường tương ứng trên biểu
+ * Bảng chi nhánh của thẻ gộp "Chi nhánh": xếp theo doanh thu giảm dần, gắn màu đường tương ứng trên biểu
  * đồ (bảng thay cho chú giải) và tỷ trọng. Khớp theo TÊN chi nhánh vì API gom cả hai danh sách theo tên.
  */
 export function toBranchPerformanceRows(
@@ -234,23 +234,23 @@ export function toBranchPerformanceRows(
   trend: BranchTrend,
 ): BranchPerformanceRow[] {
   const colorOf = new Map(trend.lines.map((line) => [line.name, line.color]));
-  const positiveTotal = byBranch.reduce((sum, row) => sum + Math.max(Number(row.netRevenue), 0), 0);
+  const positiveTotal = byBranch.reduce((sum, row) => sum + Math.max(Number(row.completedRevenue), 0), 0);
   return [...byBranch]
     .sort(
       (left, right) =>
-        Number(right.netRevenue) - Number(left.netRevenue) ||
+        Number(right.completedRevenue) - Number(left.completedRevenue) ||
         left.branchName.localeCompare(right.branchName),
     )
     .map((row) => ({
       ...row,
       color: colorOf.get(row.branchName) ?? null,
       sharePercent:
-        positiveTotal > 0 ? (Math.max(Number(row.netRevenue), 0) / positiveTotal) * 100 : null,
+        positiveTotal > 0 ? (Math.max(Number(row.completedRevenue), 0) / positiveTotal) * 100 : null,
     }));
 }
 
 /**
- * Chuỗi doanh thu thuần theo kỳ của từng chi nhánh cho biểu đồ nhiều đường. Chi nhánh xếp theo tổng doanh thu
+ * Chuỗi doanh thu theo kỳ của từng chi nhánh cho biểu đồ nhiều đường. Chi nhánh xếp theo tổng doanh thu
  * giảm dần và chỉ lấy tối đa `CHART_COLORS.length` để không lặp màu; kỳ chi nhánh không phát sinh điền 0 để các
  * đường cùng trục thời gian. Không chi nhánh nào có điểm thì trả rỗng (thẻ hiện empty state).
  */
@@ -262,7 +262,7 @@ export function toBranchTrend(
   const populated = branchSeries.filter((branch) => branch.points.length > 0);
   if (populated.length === 0) return { lines: [], rows: [] };
   const totalOf = (branch: BranchRevenueSeriesDto) =>
-    branch.points.reduce((sum, point) => sum + Number(point.netAmount), 0);
+    branch.points.reduce((sum, point) => sum + Number(point.amount), 0);
   const top = [...populated]
     .sort(
       (left, right) =>
@@ -282,7 +282,7 @@ export function toBranchTrend(
       const row: BranchTrendRow = { key, ...toPeriodLabels(key, granularity) };
       top.forEach((branch, index) => {
         const point = branch.points.find((candidate) => candidate.date === key);
-        row[lines[index].dataKey] = point ? Number(point.netAmount) : 0;
+        row[lines[index].dataKey] = point ? Number(point.amount) : 0;
       });
       return row;
     });
@@ -377,8 +377,7 @@ function kpi<T>(
 export function toKpiCards({ granularity, revenue, overview }: KpiInput): KpiCard[] {
   const revenuePeriod = PERIOD_DESCRIPTION[granularity];
   return [
-    // Số chính là doanh thu thuần: hoàn tiền không đổi trạng thái đơn, nên con số gộp vẫn đếm cả
-    // đơn đã hoàn toàn bộ.
+    // Số chính là doanh thu gộp của đơn hoàn tất; hoàn tiền tách riêng ở thẻ "Tiền đã hoàn".
     kpi(
       revenue,
       DENIED_HINT.revenue,
@@ -399,7 +398,7 @@ export function toKpiCards({ granularity, revenue, overview }: KpiInput): KpiCar
         hint: `${data?.expectedOrderCount ?? 0} đơn đã giao, chờ hoàn tất`,
       }),
     ),
-    // CONTRACT: đơn đã xác nhận tới đang giao (đặt trong kỳ), chưa tính vào doanh thu thuần hay dự thu.
+    // CONTRACT: đơn đã xác nhận tới đang giao (đặt trong kỳ), chưa tính vào doanh thu hay dự thu.
     kpi(
       revenue,
       DENIED_HINT.revenue,

@@ -20,7 +20,7 @@ const BRANCH_TABLE_WIDTH = fillTableWidth(BRANCH_REVENUE_COLUMNS);
 
 /**
  * Thẻ gộp "Chi nhánh" (owner 2026-12-08, thay hai thẻ "Doanh thu theo chi nhánh" + "Hiệu quả theo chi nhánh"):
- * trên là đường doanh thu thuần theo kỳ của từng chi nhánh (`branchSeries`), dưới là bảng tổng kỳ (`byBranch`).
+ * trên là đường doanh thu theo kỳ của từng chi nhánh (`branchSeries`), dưới là bảng tổng kỳ (`byBranch`).
  * Bảng là chú giải của biểu đồ — chấm màu trùng màu đường — nên biểu đồ tắt chú giải riêng.
  * Cùng một báo cáo doanh thu; trang chỉ mount khi có `report.revenue.view`. Chi nhánh tính theo nơi xuất hàng.
  */
@@ -42,7 +42,7 @@ export function BranchPerformanceCard({
     <DashboardCard
       icon={<ShopOutlined />}
       title="Chi nhánh"
-      description={`Doanh thu thuần theo kỳ và tổng kỳ của từng chi nhánh · ${period}`}
+      description={`Doanh thu (chưa trừ hoàn tiền) theo kỳ và tổng kỳ của từng chi nhánh · ${period}`}
       extra={
         <ReportExportButton
           path={REPORT_EXPORT_PATH.revenueByBranch}

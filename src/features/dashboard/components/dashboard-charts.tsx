@@ -79,13 +79,13 @@ export function RevenueAreaChart({ data }: { data: RevenuePoint[] }) {
         <Tooltip
           {...TOOLTIP_PROPS}
           labelFormatter={fullLabelOf}
-          formatter={(value) => [formatMoney(Number(value ?? 0)), 'Doanh thu thuần']}
+          formatter={(value) => [formatMoney(Number(value ?? 0)), 'Doanh thu']}
         />
         {/* Một chuỗi duy nhất nên không cần chú giải: tiêu đề thẻ đã nói đây là doanh thu. */}
         <Area
           type="monotone"
           dataKey="amount"
-          name="Doanh thu thuần"
+          name="Doanh thu"
           stroke={REVENUE_COLOR}
           strokeWidth={2}
           fill="url(#revenueFill)"
@@ -164,7 +164,7 @@ export function CompletedOrdersBarChart({ data }: { data: RevenuePoint[] }) {
   );
 }
 
-/** Mỗi chi nhánh một đường (doanh thu thuần theo kỳ); chú giải HTML của recharts vì có nhiều chuỗi. */
+/** Mỗi chi nhánh một đường (doanh thu theo kỳ); chú giải HTML của recharts vì có nhiều chuỗi. */
 export function BranchRevenueLineChart({
   trend,
   legend = true,

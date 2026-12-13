@@ -19,8 +19,8 @@ const METRIC: Record<
 > = {
   amount: {
     icon: <LineChartOutlined />,
-    title: 'Doanh thu thuần theo kỳ',
-    description: 'Đơn hoàn tất trừ tiền đã hoàn trong kỳ',
+    title: 'Doanh thu theo kỳ',
+    description: 'Tiền hàng đơn hoàn tất trong kỳ, chưa trừ hoàn tiền',
     height: 280,
   },
   orders: {
@@ -41,7 +41,7 @@ interface RevenueSeriesCardProps {
 }
 
 /**
- * Hai biểu đồ theo kỳ (doanh thu thuần, số đơn hoàn tất) đọc cùng một chuỗi `series` của báo cáo
+ * Hai biểu đồ theo kỳ (doanh thu, số đơn hoàn tất) đọc cùng một chuỗi `series` của báo cáo
  * doanh thu, nên luôn nói về cùng một tập đơn và chung trạng thái tải/lỗi/quyền.
  */
 export function RevenueSeriesCard({

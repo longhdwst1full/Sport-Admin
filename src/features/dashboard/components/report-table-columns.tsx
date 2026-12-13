@@ -50,12 +50,7 @@ export const BRANCH_REVENUE_COLUMNS: ColumnsType<BranchPerformanceRow> = [
       </span>
     ),
   },
-  moneyColumn<BranchPerformanceRow>(
-    'netRevenue',
-    'Thuần',
-    () => 'font-semibold text-slate-900',
-    130,
-  ),
+  moneyColumn<BranchPerformanceRow>('completedRevenue', 'Doanh thu', () => 'font-semibold text-slate-900', 130),
   {
     key: 'sharePercent',
     dataIndex: 'sharePercent',
@@ -70,7 +65,6 @@ export const BRANCH_REVENUE_COLUMNS: ColumnsType<BranchPerformanceRow> = [
     ),
   },
   col.number<BranchPerformanceRow>('completedOrderCount', 'Số đơn', { width: 72 }),
-  moneyColumn<BranchPerformanceRow>('completedRevenue', 'Đã hoàn tất', undefined, 130),
   moneyColumn<BranchPerformanceRow>('expectedRevenue', 'Dự thu', () => 'text-slate-500', 130),
   moneyColumn<BranchPerformanceRow>(
     'refundedAmount',
