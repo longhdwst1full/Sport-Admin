@@ -106,7 +106,7 @@ export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey
     expectedRevenue: query({ orderStatus: 'DELIVERED', placedFrom: range.from }),
     ordersToday: query({ placedFrom: startOfToday }),
     awaitingFulfillment: `/orders?status=${OrderStatusGroup.AWAITING_SHIPMENT}`,
-    // Đơn đã hoàn tiền: lọc theo trạng thái thanh toán REFUNDED, không giới hạn kỳ (số tiền hoàn của kỳ nằm ở thẻ Doanh thu thuần).
+    // Đơn đã hoàn tiền: lọc theo trạng thái thanh toán REFUNDED, không giới hạn kỳ (thẻ này là nơi duy nhất hiện tiền hoàn của kỳ).
     refundedOrders: query({ paymentStatus: 'REFUNDED' }),
     // Nhóm IN_PROGRESS = đúng tập trạng thái và mốc `placedAt` mà báo cáo doanh thu dùng cho `inProgressRevenue`.
     inProgressRevenue: query({ status: OrderStatusGroup.IN_PROGRESS, placedFrom: range.from }),
@@ -382,10 +382,12 @@ export function toKpiCards({ granularity, revenue, overview }: KpiInput): KpiCar
     kpi(
       revenue,
       DENIED_HINT.revenue,
-      { key: 'netRevenue', label: 'Doanh thu thuần', period: revenuePeriod, tone: 'brand' },
+      { key: 'netRevenue', label: 'Doanh thu', period: revenuePeriod, tone: 'brand' },
+      // Tách hoàn tiền khỏi thẻ: tiền hoàn tính theo NGÀY HOÀN nên có thể thuộc đơn hoàn tất từ kỳ trước, trừ vào đây
+      // sẽ ra số âm trong khi danh sách đơn hoàn tất của thẻ lại rỗng. Khoản hoàn nằm riêng ở thẻ "Tiền đã hoàn".
       (data) => ({
-        value: formatMoney(data?.netRevenue ?? 0),
-        hint: `${data?.completedOrderCount ?? 0} đơn hoàn tất · đã hoàn ${formatMoney(data?.refundedAmount ?? 0)}`,
+        value: formatMoney(data?.completedRevenue ?? 0),
+        hint: `${data?.completedOrderCount ?? 0} đơn hoàn tất, chưa trừ hoàn tiền`,
       }),
     ),
     kpi(
