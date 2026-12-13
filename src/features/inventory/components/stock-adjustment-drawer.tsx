@@ -4,6 +4,7 @@ import { App, Form, Image, Input, InputNumber, Select } from 'antd';
 import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import * as yup from 'yup';
+import { VariantLabel } from '@/foundation/typography/variant-label';
 import {
   getListInventoryBalancesQueryKey,
   getListInventoryMovementsQueryKey,
@@ -176,6 +177,7 @@ export function StockAdjustmentDrawer({
             )}
             <div className="min-w-0">
               <div className="truncate font-semibold text-slate-900">{selected.productName}</div>
+              <VariantLabel variantName={selected.variantName} color={selected.color} size={selected.size} />
               <div className="text-xs text-slate-500">
                 SKU <span className="font-mono">{selected.sku}</span> · Kho {selected.warehouseCode}
               </div>

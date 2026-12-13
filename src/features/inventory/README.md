@@ -1,10 +1,10 @@
 # Inventory — maintenance note
 
-> **Document version:** 1.2.0
+> **Document version:** 1.3.0
 >
-> **Last updated:** 2026-10-10
+> **Last updated:** 2026-12-13
 >
-> **Change summary:** Tab và bộ lọc tồn kho lên URL; drawer chi tiết dùng `DetailDrawer`; huỷ phiếu qua `useConfirmWithReason`.
+> **Change summary:** Cạnh SKU hiện tên biến thể, màu, size ở các màn kho.
 
 ## Phạm vi
 
@@ -59,6 +59,7 @@ Tab đang mở ở `tab`. Mỗi tab giữ bộ lọc trên URL với tiền tố
 
 | Version | Date | Change summary |
 | --- | --- | --- |
+| 1.3.0 | 2026-12-13 | Cạnh SKU hiện tên biến thể, màu, size (`VariantLabel`) ở tồn kho, biến động, phiếu điều chỉnh. |
 | 1.2.0 | 2026-10-10 | URL filters theo tab, DetailDrawer, StatusTone, huỷ phiếu qua hộp lý do. |
 | 1.1.0 | 2026-09-25 | Nhập tồn đầu hàng loạt từ CSV. |
 | 1.0.0 | 2026-09-13 | Tạo note sau khi chuẩn hoá anatomy. |

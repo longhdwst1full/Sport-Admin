@@ -498,6 +498,15 @@ components:
           type: string
         productName:
           type: string
+        variantName:
+          type: string
+          description: Tên biến thể của SKU
+        color:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
         imageUrl:
           type: string
           nullable: true
@@ -521,6 +530,7 @@ components:
         - warehouseCode
         - sku
         - productName
+        - variantName
         - onHand
         - reserved
         - available
@@ -589,6 +599,15 @@ components:
           type: string
         productName:
           type: string
+        variantName:
+          type: string
+          description: Tên biến thể của SKU
+        color:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
         movementType:
           allOf:
             - $ref: "#/components/schemas/InventoryMovementType"
@@ -628,6 +647,7 @@ components:
         - warehouseCode
         - sku
         - productName
+        - variantName
         - movementType
         - quantityDelta
         - balanceAfter
@@ -722,6 +742,15 @@ components:
           type: string
         productName:
           type: string
+        variantName:
+          type: string
+          description: Tên biến thể của SKU
+        color:
+          type: string
+          nullable: true
+        size:
+          type: string
+          nullable: true
         quantityDelta:
           type: number
         expectedOnHand:
@@ -735,6 +764,7 @@ components:
         - id
         - sku
         - productName
+        - variantName
         - quantityDelta
         - expectedOnHand
         - actualOnHand

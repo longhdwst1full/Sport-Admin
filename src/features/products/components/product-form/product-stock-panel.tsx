@@ -6,6 +6,7 @@ import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
 import { FormSection } from '@/foundation/layout/form-section';
 import type { ColumnsType } from 'antd/es/table';
 import { AdminTable, col } from '@/foundation/table';
+import { VariantLabel } from '@/foundation/typography/variant-label';
 import { ProductType, type ProductDetailDto } from '@/generated/api/catalog/catalog.schemas';
 import { useCreateStockAdjustment, useListInventoryBalances } from '@/generated/api/inventory/inventory';
 import type { CreateStockAdjustmentDto, InventoryBalanceDto } from '@/generated/api/inventory/inventory.schemas';
@@ -13,7 +14,16 @@ import { getApiErrorMessage } from '@/lib/api/error';
 import { invalidateStockQueries } from '../../hooks/product-query-cache';
 
 const BALANCE_COLUMNS: ColumnsType<InventoryBalanceDto> = [
-  col.text<InventoryBalanceDto>('sku', 'SKU'),
+  {
+    title: 'SKU',
+    dataIndex: 'sku',
+    render: (sku: string, row) => (
+      <>
+        {sku}
+        <VariantLabel variantName={row.variantName} color={row.color} size={row.size} />
+      </>
+    ),
+  },
   col.text<InventoryBalanceDto>('warehouseCode', 'Kho'),
   col.number<InventoryBalanceDto>('onHand', 'Tồn thực'),
   col.number<InventoryBalanceDto>('reserved', 'Đang giữ'),

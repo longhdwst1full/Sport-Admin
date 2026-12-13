@@ -2,12 +2,13 @@ import { Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { DetailDrawer } from '@/foundation/overlay';
 import { AdminTable, col } from '@/foundation/table';
+import { VariantLabel } from '@/foundation/typography/variant-label';
 import { useGetStockAdjustment } from '@/generated/api/inventory/inventory';
 import type { StockAdjustmentItemDto } from '@/generated/api/inventory/inventory.schemas';
 import { adjustmentReasonText, adjustmentTypeText } from '../constants/inventory.constants';
 
 const ADJUSTMENT_ITEM_COLUMNS: ColumnsType<StockAdjustmentItemDto> = [
-  { title: 'SKU', dataIndex: 'sku', render: (value, row) => <div><strong>{value}</strong><div className="text-xs text-slate-500">{row.productName}</div></div> },
+  { title: 'SKU', dataIndex: 'sku', render: (value, row) => <div><strong>{value}</strong><VariantLabel variantName={row.variantName} color={row.color} size={row.size} /><div className="text-xs text-slate-500">{row.productName}</div></div> },
   col.number<StockAdjustmentItemDto>('expectedOnHand', 'Trước', { width: undefined }),
   { title: 'Thay đổi', dataIndex: 'quantityDelta', align: 'right', render: (value: number) => value > 0 ? `+${value}` : value },
   col.number<StockAdjustmentItemDto>('actualOnHand', 'Sau', { width: undefined }),
