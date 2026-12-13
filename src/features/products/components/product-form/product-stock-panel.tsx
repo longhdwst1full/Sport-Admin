@@ -118,7 +118,7 @@ export function ProductStockPanel({
 
       <FormSection
         title="Tồn theo kho"
-        description="Chỉ xem. Nhập thêm, điều chỉnh hoặc chuyển kho ở màn Tồn kho để có phiếu và lý do."
+        description="Chỉ xem. Nhập thêm hoặc điều chỉnh ở màn Tồn kho để có phiếu và lý do."
         icon={<InboxOutlined />}
       >
         {canViewStock && balances.isError && (

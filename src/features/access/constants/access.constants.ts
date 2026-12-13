@@ -20,7 +20,7 @@ export const ASSIGNABLE_ROLE_PRESENTATION: Record<
     color: 'green',
     accentClass: 'text-emerald-800',
     fallbackDescription:
-      'Toàn quyền điều hành hàng hóa, kiểm kê tồn kho, duyệt chuyển kho và đơn hàng tại chi nhánh.',
+      'Toàn quyền điều hành hàng hóa, tồn kho và đơn hàng tại chi nhánh.',
   },
   [AssignableStaffRoleCode.STAFF]: {
     tag: 'Vận hành',
