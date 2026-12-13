@@ -62,7 +62,7 @@ export function CopilotWelcome({ onPick }: { onPick: (prompt: string) => void })
       <CopilotAvatar size="lg" />
       <h3 className="mb-1 mt-3 text-base font-semibold text-slate-900">Xin chào, mình có thể giúp gì?</h3>
       <p className="m-0 max-w-sm text-[13px] leading-relaxed text-slate-500">
-        Hỏi về đơn hàng, tồn kho, hàng tồn thấp, sổ kho, chuyển kho hoặc kiểm kê. Trợ lý chỉ tra cứu, không tự thay
+        Hỏi về đơn hàng, tồn kho, hàng tồn thấp hoặc sổ kho. Trợ lý chỉ tra cứu, không tự thay
         đổi dữ liệu.
       </p>
       <p className="mb-2 mt-5 w-full text-left text-xs font-medium uppercase tracking-wide text-slate-400">Gợi ý câu hỏi</p>
