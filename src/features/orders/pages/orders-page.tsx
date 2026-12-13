@@ -35,7 +35,6 @@ import { useOrderLiveSummary } from '../hooks/use-order-live-summary';
 import {
   ORDER_COLUMN_ITEMS,
   orderFilterOnlyTabs,
-  orderStatusTab,
   orderTabs,
   paymentStatusPresentation,
 } from '../constants/order.constants';
@@ -70,9 +69,9 @@ export function OrdersPage() {
   // Bộ lọc đến từ thẻ KPI ở tổng quan (đúng trạng thái + mốc từ khi cắt kỳ). Mốc sai định dạng thì bỏ qua,
   // vì URL do người dùng gõ được và API sẽ từ chối giá trị không phải ISO.
   const exactStatus = url.getEnum('orderStatus', OrderStatus);
-  // UX: link chỉ mang trạng thái cụ thể (vd. "Đã giao") thì đứng ở tab chứa trạng thái đó thay vì "Tất cả".
-  const tab: OrderTab =
-    url.getEnum('status', OrderStatusGroup) ?? (exactStatus ? orderStatusTab[exactStatus] : undefined) ?? 'ALL';
+  // UX: link từ tổng quan chỉ mang một trạng thái cụ thể thì đứng ở tab "Tất cả" và hiện trạng thái đó ở ô lọc,
+  // không nhảy sang tab nhóm (vd. "Đã giao" gồm cả Hoàn tất) làm danh sách khác con số vừa bấm.
+  const tab: OrderTab = url.getEnum('status', OrderStatusGroup) ?? 'ALL';
   const filterOnlyLabel = tab === 'ALL' ? undefined : orderFilterOnlyTabs[tab];
   const tabItems = useMemo(
     () => (filterOnlyLabel ? [...orderTabs, { key: tab, label: filterOnlyLabel }] : orderTabs),
@@ -203,6 +202,17 @@ export function OrdersPage() {
               value={search.values.phone}
               placeholder="Nhập số điện thoại..."
               onChange={search.setter('phone')}
+            />
+            <Select
+              allowClear
+              className="w-44"
+              placeholder="Trạng thái đơn"
+              value={exactStatus}
+              options={Object.values(OrderStatus).map((value) => ({
+                value,
+                label: orderStatusPresentation[value]?.label ?? value,
+              }))}
+              onChange={(value) => url.patch({ orderStatus: value ?? undefined, page: undefined })}
             />
             <Select
               allowClear
