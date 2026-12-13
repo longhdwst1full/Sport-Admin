@@ -188,13 +188,13 @@ function NewVariantForm({ productId, onCreated }: { productId: string; onCreated
         <FieldItem label="Tên biến thể" required error={errors.name}>
           <Controller name="name" control={variantForm.control} render={({ field }) => <Input {...field} maxLength={255} placeholder="Ví dụ: Đen - Size 40" />} />
         </FieldItem>
-        {VARIANT_DIMENSION_FIELDS.map(([name, label, min]) => (
+        {VARIANT_DIMENSION_FIELDS.map(([name, label, min, scale]) => (
           <FieldItem key={name} label={label} error={errors[name]}>
             <Controller
               name={name}
               control={variantForm.control}
               render={({ field }) => (
-                <VariantNumberInput min={min} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
+                <VariantNumberInput min={min} scale={scale} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
               )}
             />
           </FieldItem>

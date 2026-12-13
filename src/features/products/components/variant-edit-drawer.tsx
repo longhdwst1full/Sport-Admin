@@ -87,13 +87,13 @@ export function VariantEditDrawer({
           <Controller name="name" control={control} render={({ field }) => <Input {...field} maxLength={255} />} />
         </FieldItem>
         <div className="grid grid-cols-2 gap-3">
-          {VARIANT_DIMENSION_FIELDS.map(([name, label, min]) => (
+          {VARIANT_DIMENSION_FIELDS.map(([name, label, min, scale]) => (
             <FieldItem key={name} label={label} required={name === 'weightGrams'} error={errors[name]}>
               <Controller
                 name={name}
                 control={control}
                 render={({ field }) => (
-                  <VariantNumberInput min={min} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
+                  <VariantNumberInput min={min} scale={scale} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
                 )}
               />
             </FieldItem>

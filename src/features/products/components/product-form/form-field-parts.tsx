@@ -9,22 +9,28 @@ export function FieldItem({ error, help, ...props }: FormItemProps & { error?: {
 export function VariantNumberInput({
   value,
   min,
+  scale = 1,
   onBlur,
   onChange,
 }: {
+  /** Theo đơn vị lưu (g, mm); `min` cũng vậy. */
   value?: number;
   min: number;
+  /** Số đơn vị lưu trong một đơn vị hiển thị: 10 khi nhập cm mà lưu mm. */
+  scale?: number;
   onBlur: () => void;
   onChange: (value?: number) => void;
 }) {
   return (
     <InputNumber
       className="!w-full"
-      min={min}
-      precision={0}
-      value={value}
+      min={min / scale}
+      precision={scale === 1 ? 0 : 1}
+      // Nhận cả "12,5" và "12.5"; mặc định antd bỏ dấu phẩy, biến 12,5 thành 125.
+      decimalSeparator=","
+      value={value === undefined ? undefined : value / scale}
       onBlur={onBlur}
-      onChange={(next) => onChange(next ?? undefined)}
+      onChange={(next) => onChange(next === null ? undefined : Math.round(next * scale))}
     />
   );
 }

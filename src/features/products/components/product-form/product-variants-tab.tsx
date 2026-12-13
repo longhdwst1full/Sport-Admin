@@ -87,13 +87,13 @@ export function ProductVariantsTab({
                   render={({ field }) => <Input {...field} maxLength={255} placeholder="Ví dụ: Đen - Size 40" />}
                 />
               </FieldItem>
-              {VARIANT_DIMENSION_FIELDS.map(([fieldName, label, min]) => (
+              {VARIANT_DIMENSION_FIELDS.map(([fieldName, label, min, scale]) => (
                 <FieldItem key={fieldName} label={label} error={errors?.[index]?.[fieldName]}>
                   <Controller
                     name={`variants.${index}.${fieldName}`}
                     control={form.control}
                     render={({ field }) => (
-                      <VariantNumberInput min={min} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
+                      <VariantNumberInput min={min} scale={scale} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
                     )}
                   />
                 </FieldItem>

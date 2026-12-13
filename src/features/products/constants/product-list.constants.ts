@@ -32,12 +32,15 @@ export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
 export const PRODUCT_TYPE_OPTIONS = toOptions<ProductType>(PRODUCT_TYPE_LABEL);
 
 /**
- * Ô kích thước của một SKU `[tên trường, nhãn, giá trị nhỏ nhất]` — cùng thứ tự ở form Tạo, thêm SKU và
- * sửa SKU. Khối lượng cho phép 0 (hàng số), kích thước tối thiểu 1 mm (khớp `VARIANT_FIELD_RULES`).
+ * Ô kích thước của một SKU `[tên trường, nhãn, giá trị nhỏ nhất, hệ số quy đổi]` — cùng thứ tự ở form Tạo,
+ * thêm SKU và sửa SKU. Khối lượng cho phép 0 (hàng số).
+ *
+ * CONTRACT: form và API giữ kích thước bằng mm nguyên; ô nhập hiển thị cm (hệ số 10), giá trị nhỏ nhất
+ * tính theo đơn vị lưu (1 mm = 0,1 cm, khớp `VARIANT_FIELD_RULES`).
  */
 export const VARIANT_DIMENSION_FIELDS = [
-  ['weightGrams', 'Khối lượng (g)', 0],
-  ['lengthMm', 'Dài (mm)', 1],
-  ['widthMm', 'Rộng (mm)', 1],
-  ['heightMm', 'Cao (mm)', 1],
+  ['weightGrams', 'Khối lượng (g)', 0, 1],
+  ['lengthMm', 'Dài (cm)', 1, 10],
+  ['widthMm', 'Rộng (cm)', 1, 10],
+  ['heightMm', 'Cao (cm)', 1, 10],
 ] as const;

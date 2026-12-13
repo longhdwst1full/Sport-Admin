@@ -12,9 +12,9 @@ const hasOpeningStock = (values: ProductFormValues) =>
 export const VARIANT_FIELD_RULES = {
   name: yup.string().trim().required('Nhập tên biến thể').max(255, 'Tối đa 255 ký tự'),
   weightGrams: yup.number().integer('Khối lượng phải là số nguyên').min(0, 'Tối thiểu 0').optional(),
-  lengthMm: yup.number().integer('Chiều dài phải là số nguyên').min(1, 'Tối thiểu 1 mm').optional(),
-  widthMm: yup.number().integer('Chiều rộng phải là số nguyên').min(1, 'Tối thiểu 1 mm').optional(),
-  heightMm: yup.number().integer('Chiều cao phải là số nguyên').min(1, 'Tối thiểu 1 mm').optional(),
+  lengthMm: yup.number().integer('Chiều dài tối đa 1 chữ số thập phân (cm)').min(1, 'Tối thiểu 0,1 cm').optional(),
+  widthMm: yup.number().integer('Chiều rộng tối đa 1 chữ số thập phân (cm)').min(1, 'Tối thiểu 0,1 cm').optional(),
+  heightMm: yup.number().integer('Chiều cao tối đa 1 chữ số thập phân (cm)').min(1, 'Tối thiểu 0,1 cm').optional(),
 };
 
 export const productFormSchema: yup.ObjectSchema<ProductFormValues> = yup.object({
