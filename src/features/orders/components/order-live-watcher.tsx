@@ -41,7 +41,7 @@ function showSystemNotification(title: string, body: string): void {
 }
 
 /**
- * Báo đơn web mới trong Admin: toast + tiếng "ting" + thông báo hệ điều hành (khi tab ẩn), rồi làm mới danh
+ * Báo đơn web mới và đơn vừa thu tiền trong Admin: toast + tiếng "ting" + thông báo hệ điều hành (khi tab ẩn), rồi làm mới danh
  * sách đơn và KPI dashboard. Không vẽ gì; gắn một lần ở layout cho người có quyền `order.view`.
  *
  * Mốc so sánh là `latestWebOrder.id` của lần hỏi ĐẦU TIÊN (lúc mở Admin): đơn đã có từ trước không bị báo.
@@ -54,6 +54,7 @@ export function OrderLiveWatcher() {
   const queryClient = useQueryClient();
   const summary = useOrderLiveSummary(true);
   const lastSeenId = useRef<string | null | undefined>(undefined);
+  const lastPaidKey = useRef<string | null | undefined>(undefined);
 
   const latest = summary.data?.latestWebOrder ?? null;
   const latestId = latest?.id ?? null;
@@ -92,6 +93,44 @@ export function OrderLiveWatcher() {
     void queryClient.invalidateQueries({ queryKey: getListAdminOrdersQueryKey() });
     void queryClient.invalidateQueries({ queryKey: getGetAdminReportOverviewQueryKey() });
   }, [summary.isSuccess, latest, latestId, notification, navigate, queryClient]);
+
+  // Tiền vừa về (SePay/VNPay): cùng cơ chế mốc với đơn mới — lần hỏi đầu chỉ ghi nhớ, không báo.
+  const paid = summary.data?.latestPaidOrder ?? null;
+  const paidKey = paid ? `${paid.id}:${paid.paidAt}` : null;
+  useEffect(() => {
+    if (!summary.isSuccess) return;
+    if (lastPaidKey.current === undefined) {
+      lastPaidKey.current = paidKey;
+      return;
+    }
+    if (!paid || paidKey === lastPaidKey.current) return;
+    lastPaidKey.current = paidKey;
+
+    const description = `Đơn ${paid.orderNo} đã thanh toán và được tự xác nhận. Mở để chuẩn bị hàng.`;
+    notification.success({
+      key: 'admin-order-paid',
+      message: '💰 Đã nhận tiền',
+      description,
+      placement: 'topRight',
+      duration: 10,
+      btn: (
+        <Button
+          type="primary"
+          size="small"
+          onClick={() => {
+            notification.destroy('admin-order-paid');
+            navigate(`/orders?orderNo=${encodeURIComponent(paid.orderNo)}&open=1`);
+          }}
+        >
+          Xem đơn
+        </Button>
+      ),
+    });
+    playChime();
+    showSystemNotification('Đã nhận tiền', description);
+    void queryClient.invalidateQueries({ queryKey: getListAdminOrdersQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getGetAdminReportOverviewQueryKey() });
+  }, [summary.isSuccess, paid, paidKey, notification, navigate, queryClient]);
 
   return null;
 }

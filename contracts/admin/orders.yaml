@@ -739,6 +739,12 @@ components:
           type: object
           allOf:
             - $ref: "#/components/schemas/AdminOrderLatestDto"
+        latestPaidOrder:
+          nullable: true
+          description: Đơn chuyển khoản/VNPay vừa thu tiền thành công gần nhất; Admin so `id` + `paidAt` với lần trước để báo đã nhận tiền
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/AdminOrderPaidDto"
         serverTime:
           type: string
           format: date-time
@@ -748,7 +754,25 @@ components:
         - paymentsAwaitingReview
         - ordersInTransit
         - latestWebOrder
+        - latestPaidOrder
         - serverTime
+    AdminOrderPaidDto:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]*$
+          example: "1"
+        orderNo:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+          description: Thời điểm thanh toán được ghi nhận thành công
+      required:
+        - id
+        - orderNo
+        - paidAt
     ChangeOrderFulfillmentLocationCommandDto:
       type: object
       properties:
