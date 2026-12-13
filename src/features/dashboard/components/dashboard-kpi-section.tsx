@@ -1,6 +1,7 @@
 import {
   CarOutlined,
   DollarOutlined,
+  RollbackOutlined,
   SyncOutlined,
   FileDoneOutlined,
   ShoppingCartOutlined,
@@ -19,6 +20,7 @@ const KPI_ICONS: Record<KpiKey, ReactNode> = {
   shippingCollected: <CarOutlined />,
   ordersToday: <ShoppingCartOutlined />,
   awaitingFulfillment: <TruckOutlined />,
+  refundedOrders: <RollbackOutlined />,
 };
 
 const EMPTY_PARAMS = {};

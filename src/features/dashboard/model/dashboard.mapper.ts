@@ -66,7 +66,8 @@ export type KpiKey =
   | 'inProgressRevenue'
   | 'shippingCollected'
   | 'ordersToday'
-  | 'awaitingFulfillment';
+  | 'awaitingFulfillment'
+  | 'refundedOrders';
 export type KpiTone = 'brand' | 'blue' | 'violet' | 'amber' | 'rose' | 'slate';
 export type KpiStatus = 'ready' | 'loading' | 'error' | 'denied';
 
@@ -105,6 +106,8 @@ export function toKpiLinks(range: ReportRange, now: Date): Partial<Record<KpiKey
     expectedRevenue: query({ orderStatus: 'DELIVERED', placedFrom: range.from }),
     ordersToday: query({ placedFrom: startOfToday }),
     awaitingFulfillment: `/orders?status=${OrderStatusGroup.AWAITING_SHIPMENT}`,
+    // Đơn đã hoàn tiền: lọc theo trạng thái thanh toán REFUNDED, không giới hạn kỳ (số tiền hoàn của kỳ nằm ở thẻ Doanh thu thuần).
+    refundedOrders: query({ paymentStatus: 'REFUNDED' }),
     // Nhóm IN_PROGRESS = đúng tập trạng thái và mốc `placedAt` mà báo cáo doanh thu dùng cho `inProgressRevenue`.
     inProgressRevenue: query({ status: OrderStatusGroup.IN_PROGRESS, placedFrom: range.from }),
   };
@@ -430,6 +433,15 @@ export function toKpiCards({ granularity, revenue, overview }: KpiInput): KpiCar
       (data) => ({
         value: String(data?.ordersAwaitingFulfillment ?? 0),
         hint: `${data?.ordersCancelledLast30Days ?? 0} đơn huỷ trong ${OVERVIEW_PERIOD}`,
+      }),
+    ),
+    kpi(
+      revenue,
+      DENIED_HINT.revenue,
+      { key: 'refundedOrders', label: 'Tiền đã hoàn', period: revenuePeriod, tone: 'rose' },
+      (data) => ({
+        value: formatMoney(data?.refundedAmount ?? 0),
+        hint: 'Bấm để xem các đơn đã hoàn tiền',
       }),
     ),
   ];

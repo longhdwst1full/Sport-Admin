@@ -40,7 +40,7 @@ export function PosPaymentPanel({
 
   return (
     <Form layout="vertical">
-      <Form.Item label="Hình thức thanh toán" extra={posPaymentMethodHints[method]} className="!mb-3">
+      <Form.Item label="Hình thức thanh toán" required extra={posPaymentMethodHints[method]} className="!mb-3">
         <Radio.Group
           value={method}
           buttonStyle="solid"
@@ -64,7 +64,7 @@ export function PosPaymentPanel({
 
       {method === PosPaymentMethod.CASH && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Form.Item label="Tiền khách đưa" className="!mb-0">
+          <Form.Item label="Tiền khách đưa" required className="!mb-0">
             {/* Dùng MoneyInput thay cho formatter/parser viết tay: hai bản quy tắc phân cách
                 hàng nghìn là hai chỗ để chúng lệch nhau. */}
             <MoneyInput

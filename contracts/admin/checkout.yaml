@@ -140,6 +140,9 @@ components:
         shippingFeePending:
           type: boolean
           description: true khi phí vận chuyển do shop báo và thu riêng ngoài hệ thống (SHOP_ARRANGED); shippingTotal khi đó là 0.00 và grandTotal chỉ gồm tiền hàng.
+        shopArrangedRequired:
+          type: boolean
+          description: 'true khi đơn cồng kềnh (cân nặng tính cước vượt mốc SHIPPING_MEDIUM_MAX_WEIGHT_GRAMS): chỉ được "Nhờ shop gửi", không giao GHN, không miễn phí giao.'
         freeDeliveryReason:
           type: string
           enum:
@@ -211,6 +214,7 @@ components:
         - shippingMethod
         - shippingArrangement
         - shippingFeePending
+        - shopArrangedRequired
         - freeDeliveryReason
         - itemSubtotal
         - requiresShippingConsultation
@@ -274,6 +278,9 @@ components:
         shippingFeePending:
           type: boolean
           description: true khi phí vận chuyển do shop báo và thu riêng ngoài hệ thống (SHOP_ARRANGED); shippingTotal khi đó là 0.00 và grandTotal chỉ gồm tiền hàng.
+        shopArrangedRequired:
+          type: boolean
+          description: 'true khi đơn cồng kềnh (cân nặng tính cước vượt mốc SHIPPING_MEDIUM_MAX_WEIGHT_GRAMS): chỉ được "Nhờ shop gửi", không giao GHN, không miễn phí giao.'
         freeDeliveryReason:
           type: string
           enum:
@@ -321,6 +328,7 @@ components:
         - shippingMethod
         - shippingArrangement
         - shippingFeePending
+        - shopArrangedRequired
         - freeDeliveryReason
         - itemSubtotal
         - requiresShippingConsultation

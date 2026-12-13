@@ -69,7 +69,7 @@ export function PosCustomerPanel({
         </Form.Item>
       </div>
 
-      <Form.Item label="Hình thức nhận hàng" className="!mb-3">
+      <Form.Item label="Hình thức nhận hàng" required className="!mb-3">
         <Radio.Group
           value={values.deliveryMode}
           buttonStyle="solid"

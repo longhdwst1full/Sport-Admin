@@ -11,9 +11,9 @@ import {
   ShoppingCartOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Tabs } from 'antd';
+import { Alert, Button, Select, Tabs } from 'antd';
 import { useListAdminOrders } from '@/generated/api/orders/orders';
-import { OrderStatus, OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
+import { OrderStatus, OrderStatusGroup, PaymentStatus } from '@/generated/api/orders/orders.schemas';
 import { orderStatusPresentation } from '@/features/order-status';
 import { formatDateTime } from '@/lib/format/datetime';
 import { PageSkeleton } from '@/foundation/feedback/page-skeleton';
@@ -32,7 +32,13 @@ import { useUrlSearch } from '@/shared/hooks/use-url-search';
 import { OrderDetailDrawer } from '../components/order-detail-drawer';
 import { OrderTable } from '../components/order-table';
 import { useOrderLiveSummary } from '../hooks/use-order-live-summary';
-import { ORDER_COLUMN_ITEMS, orderFilterOnlyTabs, orderStatusTab, orderTabs } from '../constants/order.constants';
+import {
+  ORDER_COLUMN_ITEMS,
+  orderFilterOnlyTabs,
+  orderStatusTab,
+  orderTabs,
+  paymentStatusPresentation,
+} from '../constants/order.constants';
 import { toOrderRow } from '../model/order.mapper';
 
 // Nạp lười để phá vòng chunk tĩnh orders ↔ fulfillments (FulfillmentsPage lại import OrderDetailDrawer
@@ -74,6 +80,7 @@ export function OrdersPage() {
   );
   const placedFrom = validIsoParam(url.get('placedFrom'));
   const completedFrom = validIsoParam(url.get('completedFrom'));
+  const paymentStatus = url.getEnum('paymentStatus', PaymentStatus);
   const hasReportFilter = Boolean(exactStatus || placedFrom || completedFrom || filterOnlyLabel);
   const page = url.getNumber('page', 1);
   const [createOpen, setCreateOpen] = useState(false);
@@ -94,6 +101,7 @@ export function OrdersPage() {
     limit: pageSize,
     statusGroup: tab === 'ALL' ? undefined : tab,
     status: exactStatus,
+    paymentStatus,
     placedFrom,
     completedFrom,
     orderNo: url.get('orderNo'),
@@ -195,6 +203,17 @@ export function OrdersPage() {
               value={search.values.phone}
               placeholder="Nhập số điện thoại..."
               onChange={search.setter('phone')}
+            />
+            <Select
+              allowClear
+              className="w-48"
+              placeholder="Trạng thái thanh toán"
+              value={paymentStatus}
+              options={Object.values(PaymentStatus).map((value) => ({
+                value,
+                label: paymentStatusPresentation[value]?.label ?? value,
+              }))}
+              onChange={(value) => url.patch({ paymentStatus: value ?? undefined, page: undefined })}
             />
           </FilterBar>
         }

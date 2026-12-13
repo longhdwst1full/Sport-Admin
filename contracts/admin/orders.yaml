@@ -304,6 +304,12 @@ paths:
           description: "Lọc đúng MỘT trạng thái đơn (khác statusGroup là nhóm). Dùng cho liên kết từ báo cáo: Dự thu = DELIVERED, Doanh thu = COMPLETED."
           schema:
             $ref: "#/components/schemas/OrderStatus"
+        - name: paymentStatus
+          required: false
+          in: query
+          description: "Lọc theo trạng thái thanh toán của đơn. Dùng cho liên kết từ tổng quan: đơn hoàn tiền = REFUNDED."
+          schema:
+            $ref: ./_components.yaml#/components/schemas/PaymentStatus
         - name: placedFrom
           required: false
           in: query
