@@ -1,5 +1,5 @@
 import type { ColumnItem } from '@/foundation/table';
-import type { OrderStatus, OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
+import { OrderStatus, OrderStatusGroup } from '@/generated/api/orders/orders.schemas';
 import type { OrderAction } from '../model/order-actions.policy';
 import type { FulfillmentLocationAvailability } from '../model/order-fulfillment-location.mapper';
 
@@ -15,8 +15,16 @@ export const ORDER_COLUMN_ITEMS: ColumnItem[] = [
   { id: 'actions', label: 'Thao tác', fixed: true },
 ];
 
+export type OrderTabKey = 'ALL' | OrderStatusGroup | typeof OrderStatus.CANCELLED;
+
+/** Hợp lệ cho tham số URL `status` trên màn đơn (nhóm trạng thái từ API + tab Đã huỷ). */
+export const ORDER_URL_TAB_VALUES = {
+  ...OrderStatusGroup,
+  CANCELLED: OrderStatus.CANCELLED,
+} as const;
+
 export const orderTabs: Array<{
-  key: 'ALL' | OrderStatusGroup;
+  key: OrderTabKey;
   label: string;
 }> = [
   { key: 'ALL', label: 'Tất cả' },
@@ -24,6 +32,7 @@ export const orderTabs: Array<{
   { key: 'CONFIRMED', label: 'Đã xác nhận' },
   { key: 'IN_TRANSIT', label: 'Vận chuyển' },
   { key: 'DELIVERED', label: 'Đã giao' },
+  { key: OrderStatus.CANCELLED, label: 'Đã huỷ' },
 ];
 
 /**
@@ -36,10 +45,10 @@ export const orderFilterOnlyTabs: Partial<Record<OrderStatusGroup, string>> = {
 };
 
 /**
- * Tab nhóm chứa từng trạng thái cụ thể (khớp `ORDER_STATUS_BY_GROUP` của API): link từ tổng quan chỉ mang
- * `orderStatus` thì màn đơn đứng đúng tab. Trạng thái không thuộc tab nào (huỷ, hoàn tiền…) ở lại "Tất cả".
+ * Tab nhóm chứa từng trạng thái cụ thể (khớp `ORDER_STATUS_BY_GROUP` của API + tab `Đã huỷ`):
+ * link từ tổng quan chỉ mang `orderStatus` thì màn đơn đứng đúng tab.
  */
-export const orderStatusTab: Partial<Record<OrderStatus, OrderStatusGroup>> = {
+export const orderStatusTab: Partial<Record<OrderStatus, OrderTabKey>> = {
   PENDING_CONFIRMATION: 'PENDING_CONFIRMATION',
   CONFIRMED: 'CONFIRMED',
   PICKING: 'IN_TRANSIT',
@@ -47,6 +56,7 @@ export const orderStatusTab: Partial<Record<OrderStatus, OrderStatusGroup>> = {
   SHIPPED: 'IN_TRANSIT',
   DELIVERED: 'DELIVERED',
   COMPLETED: 'DELIVERED',
+  CANCELLED: OrderStatus.CANCELLED,
 };
 
 // Nhãn/tone trạng thái đơn nằm ở `order-status` để payments dùng chung mà không tạo vòng orders ⇄ payments.

@@ -1,10 +1,10 @@
 # Orders — maintenance note
 
-> **Document version:** 1.16.0
+> **Document version:** 1.17.0
 >
-> **Last updated:** 2026-11-29
+> **Last updated:** 2026-12-13
 >
-> **Change summary:** Danh sách đơn nhận bộ lọc từ thẻ KPI qua URL `orderStatus` (đúng một trạng thái), `placedFrom`, `completedFrom`; hiện banner “Đang lọc theo số liệu từ tổng quan” kèm nút Bỏ lọc. Trước đó: Nút "Xác nhận đã nhận tiền" ở thẻ Thanh toán cho đơn chuyển khoản chưa thu xong (`canConfirmOrderPayment`, quyền `payment.confirm`), mở `PaymentConfirmByOrderDialog` của feature payments. Trước đó: Đổi nơi gửi hàng (kho xuất) trong chi tiết đơn: nút ở thẻ "Thanh toán & Chi nhánh", hộp `OrderFulfillmentLocationDialog` dùng `listAdminOrderFulfillmentLocations` + `changeAdminOrderFulfillmentLocation`. Trước đó: Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
+> **Change summary:** Thêm tab `Đã huỷ` (`status=CANCELLED`) ngay cạnh tab `Đã giao` (`DELIVERED`), gửi `status=CANCELLED` (không gửi `statusGroup`) kèm bộ lọc thanh toán/tìm kiếm. Trước đó: Danh sách đơn nhận bộ lọc từ thẻ KPI qua URL `orderStatus` (đúng một trạng thái), `placedFrom`, `completedFrom`, `paymentStatus`; hiện banner “Đang lọc theo số liệu từ tổng quan” kèm nút Bỏ lọc. Trước đó: Nút "Xác nhận đã nhận tiền" ở thẻ Thanh toán cho đơn chuyển khoản chưa thu xong (`canConfirmOrderPayment`, quyền `payment.confirm`), mở `PaymentConfirmByOrderDialog` của feature payments. Trước đó: Đổi nơi gửi hàng (kho xuất) trong chi tiết đơn: nút ở thẻ "Thanh toán & Chi nhánh", hộp `OrderFulfillmentLocationDialog` dùng `listAdminOrderFulfillmentLocations` + `changeAdminOrderFulfillmentLocation`. Trước đó: Cấu hình Supabase Realtime đọc từ tham số hệ thống qua `getAdminRealtimeConfig` (biến `VITE_SUPABASE_*` chỉ còn là dự phòng). Trước đó: Nhịp tim Realtime (`heartbeat` từ pg_cron mỗi 5 phút): còn nhận nhịp tim thì kênh `live` và polling `live-summary` thưa xuống 10 phút; chỉ nối mà chưa có nhịp tim thì giữ 60 giây. Trước đó: Báo đơn mới tức thì qua Supabase Realtime (tín hiệu rỗng từ trigger DB, chỉ sự kiện về đơn; polling hạ còn dự phòng 60 giây khi kênh nối). Trước đó: Báo đơn mới: polling `getAdminOrderLiveSummary`, số chờ xác nhận trên menu, `OrderLiveWatcher` (toast/âm báo/thông báo hệ điều hành). Trước đó: `PosOrderDrawer` nạp lười (`lazy` + `Suspense`, chỉ mount sau lần bấm "Tạo đơn" đầu) nên module POS không nằm trong chunk `/orders`. Trước đó: Dòng đơn có nhãn "Giá flash sale" (`OrderItemDto.flashSale`) ở chi tiết đơn, hoá đơn in, biên lai POS — phân biệt dòng flash và dòng giá thường cùng sản phẩm.
 
 ## Phạm vi
 
@@ -20,7 +20,7 @@ Feature hiển thị aggregate `orders`, snapshot người nhận/sản phẩm/t
 - Panel giao vận (`FulfillmentWorkflowPanel`) và nhãn trạng thái vận đơn (`FulfillmentStatusTag`) thuộc `fulfillments`; `OrderDetailDrawer` nhận qua prop `renderFulfillmentPanel` / `renderShipmentStatus` để không import ngược.
 - Mọi request dùng `src/generated/api/orders`; không hard-code URL và không sửa file generated.
 - Backend bắt buộc kiểm tra `order.view` và branch scope. Permission route phía FE chỉ cải thiện UX.
-- Tab `Vận chuyển` map server-side sang `PICKING|PACKED|SHIPPED`; `Đã giao` map sang `DELIVERED|COMPLETED`.
+- Tab `Vận chuyển` map server-side sang `PICKING|PACKED|SHIPPED`; `Đã giao` map sang `DELIVERED|COMPLETED`; tab `Đã huỷ` (đặt bên cạnh `Đã giao`) map sang `status=CANCELLED` (không gửi `statusGroup` vì API `OrderStatusGroup` không có nhóm này) và vẫn kết hợp được với tìm kiếm + lọc thanh toán.
 - `AWAITING_SHIPMENT` (`CONFIRMED|PICKING|PACKED`) là nhóm chỉ-lọc cho link KPI "Đơn đang chờ giao" ở Dashboard; chỉ hiện thành tab khi URL `status=AWAITING_SHIPMENT` (`orderFilterOnlyTabs`).
 - Search chạy server-side, mỗi ô một điều kiện AND: `orderNo`, `recipientName`, `recipientPhone`.
 - `order.manage` mới hiển thị action. Hủy chỉ hợp lệ khi đơn chưa thanh toán/xử lý; manual complete chỉ hợp lệ sau khi giao đủ và thu đủ tiền, không giới hạn trong ngày.
@@ -86,6 +86,7 @@ Feature hiển thị aggregate `orders`, snapshot người nhận/sản phẩm/t
 
 | Version | Date | Change summary | Source |
 | --- | --- | --- | --- |
+| 1.17.0 | 2026-12-13 | Thêm tab `Đã huỷ` (`status=CANCELLED`) ngay cạnh tab `Đã giao` (`DELIVERED`). | Yêu cầu giao diện Admin Orders |
 | 1.15.0 | 2026-11-28 | Nút xác nhận đã nhận tiền (chuyển khoản, webhook lỗi) ở chi tiết đơn; policy + test. | API-20261128-PAYMENT-MANUAL-CONFIRM-AND-PROVINCE |
 | 1.14.0 | 2026-11-27 | Đổi nơi gửi hàng: policy, mapper, hook, hộp chọn kho có tồn từng dòng + lý do; orval bật request options cho `changeAdminOrderFulfillmentLocation`. | API-20261127-ORDER-FULFILLMENT-LOCATION |
 | 1.12.0 | 2026-11-26 | Nhịp tim `heartbeat` (pg_cron 5 phút) → trạng thái `live`; polling `live-summary` 10 phút khi `live`, 60 giây khi chỉ `connected`; `orderLivePollInterval` có unit test. | Realtime heartbeat |

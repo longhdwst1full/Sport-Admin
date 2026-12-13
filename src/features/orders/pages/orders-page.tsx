@@ -13,7 +13,7 @@ import {
 } from '@ant-design/icons';
 import { Alert, Button, Select, Tabs } from 'antd';
 import { useListAdminOrders } from '@/generated/api/orders/orders';
-import { OrderStatus, OrderStatusGroup, PaymentStatus } from '@/generated/api/orders/orders.schemas';
+import { OrderStatus, PaymentStatus } from '@/generated/api/orders/orders.schemas';
 import { orderStatusPresentation } from '@/features/order-status';
 import { formatDateTime } from '@/lib/format/datetime';
 import { PageSkeleton } from '@/foundation/feedback/page-skeleton';
@@ -34,11 +34,13 @@ import { OrderTable } from '../components/order-table';
 import { useOrderLiveSummary } from '../hooks/use-order-live-summary';
 import {
   ORDER_COLUMN_ITEMS,
+  ORDER_URL_TAB_VALUES,
   orderFilterOnlyTabs,
   orderTabs,
   paymentStatusPresentation,
+  type OrderTabKey,
 } from '../constants/order.constants';
-import { toOrderRow } from '../model/order.mapper';
+import { toAdminOrdersQueryParams, toOrderRow } from '../model/order.mapper';
 
 // Nạp lười để phá vòng chunk tĩnh orders ↔ fulfillments (FulfillmentsPage lại import OrderDetailDrawer
 // từ barrel orders); vẫn đi qua barrel theo RULE-FA-03.
@@ -53,8 +55,6 @@ const FulfillmentStatusTag = lazy(() =>
 const PosOrderDrawer = lazy(() =>
   import('@/features/pos').then((module) => ({ default: module.PosOrderDrawer })),
 );
-
-type OrderTab = 'ALL' | OrderStatusGroup;
 
 /**
  * Tab nhóm trạng thái, ô tìm kiếm và trang nằm trên URL (`status`, `orderNo`, `name`, `phone`, `page`)
@@ -71,8 +71,9 @@ export function OrdersPage() {
   const exactStatus = url.getEnum('orderStatus', OrderStatus);
   // UX: link từ tổng quan chỉ mang một trạng thái cụ thể thì đứng ở tab "Tất cả" và hiện trạng thái đó ở ô lọc,
   // không nhảy sang tab nhóm (vd. "Đã giao" gồm cả Hoàn tất) làm danh sách khác con số vừa bấm.
-  const tab: OrderTab = url.getEnum('status', OrderStatusGroup) ?? 'ALL';
-  const filterOnlyLabel = tab === 'ALL' ? undefined : orderFilterOnlyTabs[tab];
+  const tab: OrderTabKey = url.getEnum('status', ORDER_URL_TAB_VALUES) ?? 'ALL';
+  const filterOnlyLabel =
+    tab === 'ALL' || tab === OrderStatus.CANCELLED ? undefined : orderFilterOnlyTabs[tab];
   const tabItems = useMemo(
     () => (filterOnlyLabel ? [...orderTabs, { key: tab, label: filterOnlyLabel }] : orderTabs),
     [tab, filterOnlyLabel],
@@ -95,18 +96,20 @@ export function OrdersPage() {
   useCopilotPageHints(selectedId ? { orderId: selectedId } : undefined);
   const columnsState = useColumnVisibility(ORDER_COLUMN_ITEMS, 'orders');
 
-  const orders = useListAdminOrders({
-    page,
-    limit: pageSize,
-    statusGroup: tab === 'ALL' ? undefined : tab,
-    status: exactStatus,
-    paymentStatus,
-    placedFrom,
-    completedFrom,
-    orderNo: url.get('orderNo'),
-    recipientName: url.get('name'),
-    recipientPhone: url.get('phone'),
-  });
+  const orders = useListAdminOrders(
+    toAdminOrdersQueryParams({
+      page,
+      limit: pageSize,
+      tab,
+      exactStatus,
+      paymentStatus,
+      placedFrom,
+      completedFrom,
+      orderNo: url.get('orderNo'),
+      recipientName: url.get('name'),
+      recipientPhone: url.get('phone'),
+    }),
+  );
   const rows = useMemo(() => (orders.data?.items ?? []).map(toOrderRow), [orders.data]);
 
   // Link từ Copilot (`?orderNo=…&open=1`): danh sách đã lọc đúng mã đơn thì mở luôn drawer chi tiết,
@@ -212,7 +215,19 @@ export function OrdersPage() {
                 value,
                 label: orderStatusPresentation[value]?.label ?? value,
               }))}
-              onChange={(value) => url.patch({ orderStatus: value ?? undefined, page: undefined })}
+              onChange={(value) =>
+                url.patch({
+                  status:
+                    tab === OrderStatus.CANCELLED && value && value !== OrderStatus.CANCELLED
+                      ? undefined
+                      : url.get('status'),
+                  orderStatus:
+                    tab === OrderStatus.CANCELLED && value === OrderStatus.CANCELLED
+                      ? undefined
+                      : (value ?? undefined),
+                  page: undefined,
+                })
+              }
             />
             <Select
               allowClear

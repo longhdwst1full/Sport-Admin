@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { OrderDetailDto, OrderSummaryDto } from '@/generated/api/orders/orders.schemas';
-import { toOrderDetailView, toOrderRow, toPaidAtLabel } from './order.mapper';
+import {
+  OrderStatus,
+  OrderStatusGroup,
+  PaymentStatus,
+  type OrderDetailDto,
+  type OrderSummaryDto,
+} from '@/generated/api/orders/orders.schemas';
+import { toAdminOrdersQueryParams, toOrderDetailView, toOrderRow, toPaidAtLabel } from './order.mapper';
 
 const summary: OrderSummaryDto = {
   id: '101',
@@ -101,5 +107,42 @@ describe('toOrderDetailView', () => {
     expect(toOrderDetailView({ ...detail, shipment }).shipment?.trackingHref).toBeUndefined();
     const safe = toOrderDetailView({ ...detail, shipment: { ...shipment, trackingUrl: 'https://ghn.vn/t/T1' } });
     expect(safe.shipment).toMatchObject({ trackingHref: 'https://ghn.vn/t/T1', trackingNo: 'T1', carrierCode: 'GHN' });
+  });
+});
+
+describe('toAdminOrdersQueryParams', () => {
+  it('tab Đã huỷ gửi status=CANCELLED, không gửi statusGroup và giữ các bộ lọc khác', () => {
+    expect(
+      toAdminOrdersQueryParams({
+        page: 2,
+        limit: 30,
+        tab: OrderStatus.CANCELLED,
+        paymentStatus: PaymentStatus.REFUNDED,
+        orderNo: 'ORD-99',
+      }),
+    ).toEqual({
+      page: 2,
+      limit: 30,
+      statusGroup: undefined,
+      status: OrderStatus.CANCELLED,
+      paymentStatus: PaymentStatus.REFUNDED,
+      placedFrom: undefined,
+      completedFrom: undefined,
+      orderNo: 'ORD-99',
+      recipientName: undefined,
+      recipientPhone: undefined,
+    });
+  });
+
+  it('tab nhóm gửi statusGroup; tab Tất cả bỏ cả statusGroup lẫn status khi không có exactStatus', () => {
+    expect(
+      toAdminOrdersQueryParams({ page: 1, limit: 30, tab: OrderStatusGroup.DELIVERED }),
+    ).toMatchObject({ statusGroup: OrderStatusGroup.DELIVERED, status: undefined });
+    expect(
+      toAdminOrdersQueryParams({ page: 1, limit: 30, tab: 'ALL', exactStatus: OrderStatus.CANCELLED }),
+    ).toMatchObject({ statusGroup: undefined, status: OrderStatus.CANCELLED });
+    expect(
+      toAdminOrdersQueryParams({ page: 1, limit: 30, tab: 'ALL' }),
+    ).toMatchObject({ statusGroup: undefined, status: undefined });
   });
 });

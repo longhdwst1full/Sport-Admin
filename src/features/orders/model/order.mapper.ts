@@ -1,15 +1,56 @@
-import type {
-  OrderDetailDto,
+import {
   OrderStatus,
-  OrderSummaryDto,
-  PaymentStatus,
+  type ListAdminOrdersParams,
+  type OrderDetailDto,
+  type OrderSummaryDto,
+  type PaymentStatus,
 } from '@/generated/api/orders/orders.schemas';
 import { formatDateTime } from '@/lib/format/datetime';
 import {
   orderActorTypeLabels,
   orderPaymentMethodLabels,
   orderStatusPresentation,
+  type OrderTabKey,
 } from '../constants/order.constants';
+
+export interface AdminOrdersQueryFilterInput {
+  page: number;
+  limit: number;
+  tab: OrderTabKey;
+  exactStatus?: OrderStatus;
+  paymentStatus?: PaymentStatus;
+  placedFrom?: string;
+  completedFrom?: string;
+  orderNo?: string;
+  recipientName?: string;
+  recipientPhone?: string;
+}
+
+/**
+ * Chuyển trạng thái tab + bộ lọc màn đơn sang tham số query `listAdminOrders`.
+ * Backend không có `OrderStatusGroup.CANCELLED`, nên tab "Đã huỷ" dùng `status = CANCELLED`
+ * (trừ khi URL có `exactStatus` riêng từ liên kết báo cáo).
+ */
+export function toAdminOrdersQueryParams(
+  input: AdminOrdersQueryFilterInput,
+): ListAdminOrdersParams {
+  const statusGroup =
+    input.tab === 'ALL' || input.tab === OrderStatus.CANCELLED ? undefined : input.tab;
+  const status =
+    input.exactStatus ?? (input.tab === OrderStatus.CANCELLED ? OrderStatus.CANCELLED : undefined);
+  return {
+    page: input.page,
+    limit: input.limit,
+    statusGroup,
+    status,
+    paymentStatus: input.paymentStatus,
+    placedFrom: input.placedFrom,
+    completedFrom: input.completedFrom,
+    orderNo: input.orderNo,
+    recipientName: input.recipientName,
+    recipientPhone: input.recipientPhone,
+  };
+}
 
 /** Dòng bảng đơn: cột chỉ đọc key của view model (RULE-DT-03). */
 export interface OrderRow {
