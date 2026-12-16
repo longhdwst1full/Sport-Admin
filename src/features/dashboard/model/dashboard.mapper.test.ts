@@ -139,7 +139,7 @@ describe('dashboard.mapper', () => {
         overview: { allowed: false, data: undefined, state: pending },
       }),
     );
-    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—', '—']);
+    expect(cards.map((card) => card.value)).toEqual(['—', '—', '—', '—', '—', '—', '—']);
     expect(cards.every((card) => card.status === 'denied')).toBe(true);
     expect(cards[0].hint).toBe('Cần quyền xem doanh thu');
   });
@@ -158,8 +158,9 @@ describe('dashboard.mapper', () => {
       'loading',
       'ready',
       'ready',
+      'loading',
     ]);
-    expect(cards[0]).toMatchObject({ label: 'Doanh thu thuần', period: '12 tháng gần nhất' });
+    expect(cards[0]).toMatchObject({ label: 'Doanh thu', period: '12 tháng gần nhất' });
   });
 
   it('toKpiCards hiện phí ship đã thu và đơn đang xử lý từ báo cáo doanh thu', () => {
@@ -173,7 +174,7 @@ describe('dashboard.mapper', () => {
       }),
     );
     expect(cards.map((card) => card.key)).toEqual([
-      'netRevenue', 'expectedRevenue', 'inProgressRevenue', 'shippingCollected', 'ordersToday', 'awaitingFulfillment',
+      'netRevenue', 'expectedRevenue', 'inProgressRevenue', 'shippingCollected', 'ordersToday', 'awaitingFulfillment', 'refundedOrders',
     ]);
     expect(cards[2]).toMatchObject({ label: 'Đơn đang xử lý', status: 'ready' });
     expect(cards[3]).toMatchObject({ label: 'Phí ship đã thu', status: 'ready' });

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from 'antd';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pickAdminFulfillment, shipAdminFulfillment } from '@/generated/api/fulfillments/fulfillments';
+import { packAdminFulfillment, shipAdminFulfillment } from '@/generated/api/fulfillments/fulfillments';
 import { FulfillmentWorkflowPanel } from './fulfillment-workflow-panel';
 
 // AntD's Grid.useBreakpoint subscribes via matchMedia; jsdom doesn't implement it.
@@ -140,12 +140,17 @@ describe('FulfillmentWorkflowPanel retry carrier shipment button', () => {
 });
 
 describe('FulfillmentWorkflowPanel transition modal', () => {
-  it('disables manual delivery outcome for a GHN shipment', () => {
+  it('allows manual delivery outcome for a GHN shipment, with a reason required', async () => {
     useGetAdminFulfillmentByOrderMock.mockReturnValue({ data: baseFulfillment(), isLoading: false, isError: false });
     renderPanel();
-    expect((screen.getByRole('button', { name: /Đã giao hàng/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: /Giao thất bại/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Đã giao hàng/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: /Giao thất bại/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByText('GHN đang vận chuyển')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Đã giao hàng/ }));
+    await screen.findByRole('dialog');
+    expect((screen.getByRole('button', { name: 'Đã giao' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: 'Khách xác nhận đã nhận hàng' } });
+    expect((screen.getByRole('button', { name: 'Đã giao' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('keeps manual delivery outcome available for external delivery', () => {
@@ -177,8 +182,8 @@ describe('FulfillmentWorkflowPanel transition modal', () => {
   it('closes the action modal after the transition succeeds', async () => {
     // Giữ request treo tới khi UI đã render trạng thái pending — giống độ trễ mạng thật,
     // để onSuccess chạy với closure của lần render mà mutation.isPending === true.
-    let resolvePick: (value: unknown) => void = () => undefined;
-    vi.mocked(pickAdminFulfillment).mockImplementation(() => new Promise((resolve) => { resolvePick = resolve; }) as never);
+    let resolvePack: (value: unknown) => void = () => undefined;
+    vi.mocked(packAdminFulfillment).mockImplementation(() => new Promise((resolve) => { resolvePack = resolve; }) as never);
     useGetAdminFulfillmentByOrderMock.mockReturnValue({
       data: baseFulfillment({ status: 'PENDING', orderStatus: 'CONFIRMED', carrierShipmentStatus: null, carrierShipmentError: null }),
       isLoading: false,
@@ -194,18 +199,18 @@ describe('FulfillmentWorkflowPanel transition modal', () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Lấy hàng/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Lấy hàng & đóng gói/ }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: 'đã kiểm' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Bắt đầu lấy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đã đóng gói' }));
 
-    await waitFor(() => expect(pickAdminFulfillment).toHaveBeenCalledWith(
+    await waitFor(() => expect(packAdminFulfillment).toHaveBeenCalledWith(
       'f-1',
       { expectedVersion: 1, note: 'đã kiểm' },
       expect.objectContaining({ headers: expect.any(Object) }),
     ));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Bắt đầu lấy/ }).className).toContain('ant-btn-loading'));
-    resolvePick(baseFulfillment({ status: 'PICKING', version: 2, carrierShipmentStatus: null }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Đã đóng gói/ }).className).toContain('ant-btn-loading'));
+    resolvePack(baseFulfillment({ status: 'PACKED', version: 2, carrierShipmentStatus: null }));
     // Trước bản sửa: closeModal bị chặn bởi isPending trong onSuccess nên modal vẫn mở.
     // FormModal dùng destroyOnHidden: modal đóng thì hoặc đã bị gỡ khỏi DOM, hoặc còn đang ẩn.
     await waitFor(() => {
