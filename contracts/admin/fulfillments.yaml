@@ -212,7 +212,7 @@ paths:
                 $ref: ./_components.yaml#/components/schemas/ErrorResponseDto
       security:
         - bearer: []
-      summary: Xác nhận đã đóng gói toàn bộ đơn
+      summary: Lấy hàng và đóng gói toàn bộ đơn (một bước; nhận cả giao vận đang chờ lẫn đang lấy hàng)
       tags:
         - Admin Fulfillments
       x-required-permissions:

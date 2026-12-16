@@ -46,7 +46,7 @@ type FulfillmentAction = 'pick' | 'pack' | 'ship' | 'deliver' | 'fail' | 'receiv
 
 const actionPresentation: Record<FulfillmentAction, { title: string; okText: string; note: string }> = {
   pick: { title: 'Bắt đầu lấy hàng', okText: 'Bắt đầu lấy', note: 'Đơn phải được xác nhận trước khi nhân viên bắt đầu lấy hàng.' },
-  pack: { title: 'Xác nhận đóng gói', okText: 'Đã đóng gói', note: 'Chỉ xác nhận khi đã kiểm đủ số lượng và đóng gói toàn bộ đơn.' },
+  pack: { title: 'Lấy hàng và đóng gói', okText: 'Đã đóng gói', note: 'Đơn phải được xác nhận. Chỉ xác nhận khi đã lấy đủ số lượng và đóng gói toàn bộ đơn.' },
   ship: { title: 'Bàn giao vận chuyển', okText: 'Bàn giao', note: 'Bước này trừ tồn thực tế và commit lượng hàng đã giữ. Đơn chuyển khoản phải nhận đủ tiền.' },
   deliver: { title: 'Xác nhận giao thành công', okText: 'Đã giao', note: 'Xác nhận khách đã nhận đủ hàng. Đơn COD vẫn cần ghi nhận thu tiền trước khi hoàn tất.' },
   fail: { title: 'Ghi nhận giao thất bại', okText: 'Xác nhận thất bại', note: 'Hàng sẽ chuyển sang trạng thái đang quay về đúng kho xuất.' },
@@ -62,7 +62,6 @@ interface FulfillmentWorkflowPanelProps {
 export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelProps) {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
-  const canPick = useCan('fulfillment.pick');
   const canPack = useCan('fulfillment.pack');
   const canShip = useCan('fulfillment.ship');
   const canUpdateDelivery = useCan('fulfillment.delivery_update');
@@ -93,7 +92,8 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
   const availableActions = useMemo(() => {
     if (!fulfillment) return [] as FulfillmentAction[];
     // API chỉ cho lấy hàng khi đơn đã được xác nhận (`orderStatus === CONFIRMED`).
-    if (fulfillment.status === 'PENDING' && fulfillment.orderStatus === 'CONFIRMED' && canPick) return ['pick'];
+    if (fulfillment.status === 'PENDING' && fulfillment.orderStatus === 'CONFIRMED' && canPack) return ['pack'];
+    // PICKING chỉ còn ở đơn đang dở và hàng hoàn hỏng/thiếu: vẫn đóng gói được.
     if (fulfillment.status === 'PICKING' && canPack) return ['pack'];
     if (fulfillment.status === 'PACKED' && canShip) return ['ship'];
     if (fulfillment.status === 'SHIPPED' && canUpdateDelivery) return ['deliver', 'fail'];
@@ -101,7 +101,7 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
     // API chỉ cho giao lại khi hàng đã nhận về kho và đơn vẫn SHIPPED (đơn đã huỷ thì không mở lại).
     if (fulfillment.status === 'RETURNED_TO_WAREHOUSE' && fulfillment.orderStatus === 'SHIPPED' && canShip) return ['reship'];
     return [] as FulfillmentAction[];
-  }, [canPack, canPick, canShip, canUpdateDelivery, fulfillment]);
+  }, [canPack, canShip, canUpdateDelivery, fulfillment]);
 
   // CACHE: fulfillment transition đồng thời thay đổi Order, Inventory hoặc Payment report projection.
   const applyUpdated = async (updated: FulfillmentDetailDto) => {
@@ -312,7 +312,7 @@ export function FulfillmentWorkflowPanel({ orderId }: FulfillmentWorkflowPanelPr
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
           {canRecreate && <Button icon={<RedoOutlined />} onClick={() => setAction('recreate')}>Tạo lại đơn lên GHN</Button>}
           {availableActions.includes('pick') && <Button icon={<InboxOutlined />} onClick={() => setAction('pick')}>Lấy hàng</Button>}
-          {availableActions.includes('pack') && <Button icon={<CheckCircleOutlined />} onClick={() => setAction('pack')}>Đóng gói</Button>}
+          {availableActions.includes('pack') && <Button icon={<CheckCircleOutlined />} onClick={() => setAction('pack')}>Lấy hàng & đóng gói</Button>}
           {availableActions.includes('ship') && <Button type="primary" icon={<RocketOutlined />} onClick={() => setAction('ship')}>Bàn giao vận chuyển</Button>}
           {availableActions.includes('deliver') && <Button type="primary" icon={<CheckCircleOutlined />} onClick={() => setAction('deliver')}>Đã giao hàng</Button>}
           {availableActions.includes('fail') && <Button danger icon={<RollbackOutlined />} onClick={() => setAction('fail')}>Giao thất bại</Button>}
