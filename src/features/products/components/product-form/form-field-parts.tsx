@@ -16,7 +16,7 @@ export function VariantNumberInput({
   /** Theo đơn vị lưu (g, mm); `min` cũng vậy. */
   value?: number;
   min: number;
-  /** Số đơn vị lưu trong một đơn vị hiển thị: 10 khi nhập cm mà lưu mm. */
+  /** Số đơn vị lưu trong một đơn vị hiển thị: 10 khi nhập cm mà lưu mm, 1000 khi nhập kg mà lưu g. */
   scale?: number;
   onBlur: () => void;
   onChange: (value?: number) => void;
@@ -25,7 +25,7 @@ export function VariantNumberInput({
     <InputNumber
       className="!w-full"
       min={min / scale}
-      precision={scale === 1 ? 0 : 1}
+      precision={Math.round(Math.log10(scale))}
       // Nhận cả "12,5" và "12.5"; mặc định antd bỏ dấu phẩy, biến 12,5 thành 125.
       decimalSeparator=","
       value={value === undefined ? undefined : value / scale}

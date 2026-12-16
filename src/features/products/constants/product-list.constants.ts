@@ -44,11 +44,11 @@ export const VARIANT_OPTION_FIELDS = [
  * Ô kích thước của một SKU `[tên trường, nhãn, giá trị nhỏ nhất, hệ số quy đổi]` — cùng thứ tự ở form Tạo,
  * thêm SKU và sửa SKU. Khối lượng cho phép 0 (hàng số).
  *
- * CONTRACT: form và API giữ kích thước bằng mm nguyên; ô nhập hiển thị cm (hệ số 10), giá trị nhỏ nhất
+ * CONTRACT: form và API giữ khối lượng bằng gram và kích thước bằng mm nguyên; ô nhập hiển thị kg (hệ số 1000) và cm (hệ số 10), giá trị nhỏ nhất
  * tính theo đơn vị lưu (1 mm = 0,1 cm, khớp `VARIANT_FIELD_RULES`).
  */
 export const VARIANT_DIMENSION_FIELDS = [
-  ['weightGrams', 'Khối lượng (g)', 0, 1],
+  ['weightGrams', 'Khối lượng (kg)', 0, 1000],
   ['lengthMm', 'Dài (cm)', 1, 10],
   ['widthMm', 'Rộng (cm)', 1, 10],
   ['heightMm', 'Cao (cm)', 1, 10],
