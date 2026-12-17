@@ -14,7 +14,7 @@ export const fulfillmentStatusPresentation: Record<FulfillmentStatus, StatusPres
   PENDING: { label: 'Chờ xử lý', color: 'warning' },
   PICKING: { label: 'Đang lấy hàng', color: 'progress' },
   PACKED: { label: 'Đã đóng gói', color: 'progress' },
-  SHIPPED: { label: 'Đã bàn giao', color: 'progress' },
+  SHIPPED: { label: 'Đang vận chuyển', color: 'progress' },
   DELIVERED: { label: 'Đã giao', color: 'success' },
   DELIVERY_FAILED: { label: 'Giao thất bại', color: 'danger' },
   RETURNING_TO_WAREHOUSE: { label: 'Đang hoàn về kho', color: 'progress' },
