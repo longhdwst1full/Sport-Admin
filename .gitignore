@@ -14,7 +14,7 @@ storybook-static/
 .gitnexus/parse-cache/
 .gitnexus/parsedfile-cache/
 
-# Playwright
+# Playwright cho test artifacts and reports
 e2e/.artifacts/
 e2e/.report/
 playwright-report/
