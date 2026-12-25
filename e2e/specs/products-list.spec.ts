@@ -121,10 +121,10 @@ test.describe('CATALOG — Danh sách sản phẩm', () => {
     await products.createProduct().click();
 
     await products.tab('SKU, giá & tồn kho').click();
-    await expect(page.getByText('Khối lượng (g)', { exact: true })).toBeVisible();
-    await expect(page.getByText('Dài (mm)', { exact: true })).toBeVisible();
-    await expect(page.getByText('Rộng (mm)', { exact: true })).toBeVisible();
-    await expect(page.getByText('Cao (mm)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Khối lượng (kg)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Dài (cm)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Rộng (cm)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Cao (cm)', { exact: true })).toBeVisible();
     // SKU và barcode do API sinh: không có ô nhập, không còn ô "Tự động".
     await expect(page.getByText('SKU (mã hàng)', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Barcode', { exact: true })).toHaveCount(0);
