@@ -25,7 +25,7 @@ import { useWarehouseOptions } from '../hooks/use-warehouse-options';
 
 const movementColumns = (actions: MovementReferenceActions): ColumnsType<InventoryMovementDto> => [
   col.dateTime<InventoryMovementDto>('occurredAt', 'Thời điểm', { width: 180 }),
-  { title: 'SKU', dataIndex: 'sku', width: 180, render: (value, row) => <div><strong>{value}</strong><VariantLabel variantName={row.variantName} color={row.color} size={row.size} /><div className="text-xs text-slate-500">{row.productName}</div></div> },
+  { title: 'SKU', dataIndex: 'sku', width: 180, render: (value, row) => <div><strong>{value}</strong><VariantLabel variantName={row.variantName} productName={row.productName} color={row.color} size={row.size} /><div className="text-xs text-slate-500">{row.productName}</div></div> },
   col.text<InventoryMovementDto>('warehouseCode', 'Kho', { width: 150 }),
   col.status<InventoryMovementDto, InventoryMovementType>('movementType', 'Loại', movementPresentation, { width: 200 }),
   { title: 'Thay đổi', dataIndex: 'quantityDelta', align: 'right', width: 100, render: (value: number) => <Typography.Text type={value < 0 ? 'danger' : 'success'} strong>{value > 0 ? `+${value}` : value}</Typography.Text> },

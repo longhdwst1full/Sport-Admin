@@ -177,7 +177,7 @@ export function StockAdjustmentDrawer({
             )}
             <div className="min-w-0">
               <div className="truncate font-semibold text-slate-900">{selected.productName}</div>
-              <VariantLabel variantName={selected.variantName} color={selected.color} size={selected.size} />
+              <VariantLabel variantName={selected.variantName} productName={selected.productName} color={selected.color} size={selected.size} />
               <div className="text-xs text-slate-500">
                 SKU <span className="font-mono">{selected.sku}</span> · Kho {selected.warehouseCode}
               </div>

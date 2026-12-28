@@ -8,7 +8,7 @@ import type { StockAdjustmentItemDto } from '@/generated/api/inventory/inventory
 import { adjustmentReasonText, adjustmentTypeText } from '../constants/inventory.constants';
 
 const ADJUSTMENT_ITEM_COLUMNS: ColumnsType<StockAdjustmentItemDto> = [
-  { title: 'SKU', dataIndex: 'sku', render: (value, row) => <div><strong>{value}</strong><VariantLabel variantName={row.variantName} color={row.color} size={row.size} /><div className="text-xs text-slate-500">{row.productName}</div></div> },
+  { title: 'SKU', dataIndex: 'sku', render: (value, row) => <div><strong>{value}</strong><VariantLabel variantName={row.variantName} productName={row.productName} color={row.color} size={row.size} /><div className="text-xs text-slate-500">{row.productName}</div></div> },
   col.number<StockAdjustmentItemDto>('expectedOnHand', 'Trước', { width: undefined }),
   { title: 'Thay đổi', dataIndex: 'quantityDelta', align: 'right', render: (value: number) => value > 0 ? `+${value}` : value },
   col.number<StockAdjustmentItemDto>('actualOnHand', 'Sau', { width: undefined }),

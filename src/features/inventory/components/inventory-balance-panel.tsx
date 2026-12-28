@@ -45,7 +45,7 @@ const DATA_COLUMNS: ColumnsType<InventoryBalanceDto> = [
     render: (_, row) => (
       <div className="min-w-0">
         <div className="font-mono text-xs font-bold text-slate-800">{row.sku}</div>
-        <VariantLabel variantName={row.variantName} color={row.color} size={row.size} />
+        <VariantLabel variantName={row.variantName} productName={row.productName} color={row.color} size={row.size} />
         <div className="truncate text-xs font-medium text-slate-500" title={row.productName}>
           {row.productName}
         </div>
