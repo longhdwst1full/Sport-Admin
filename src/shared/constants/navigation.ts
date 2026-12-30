@@ -141,8 +141,6 @@ const ALL_NAVIGATION_ITEMS_DATA: NavigationItemData[] = [
     label: 'Banner',
     group: 'experience',
     permission: 'cms.content.view',
-    // Tạm ẩn: chưa dùng banner (2026-12). Bỏ `hidden` để hiện lại.
-    hidden: true,
   },
   {
     path: '/social-dashboard',
