@@ -1,51 +1,75 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { SOCIAL_CHANNEL, socialChannelLabels, type SocialChannel } from '../constants/social.constants';
-import { formatMetric, type ComparisonPoint } from '../model/social-dashboard';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatMetric, SOCIAL_METRIC, socialMetricLabels, type MetricPoint, type SocialMetric } from '../model/social-dashboard';
 
 /**
- * Biểu đồ so sánh Facebook/TikTok theo ngày. Nạp qua `React.lazy` như `features/dashboard/components/dashboard-charts`
- * để `recharts` không nằm trong chunk của trang; màu lấy từ cùng bảng màu phân loại của Dashboard.
+ * Một biểu đồ đường cho mọi chỉ số theo ngày (một trục). Nạp qua `React.lazy` để `recharts` không nằm trong
+ * chunk của trang. Lưu ý: lượt xem lớn hơn tương tác nhiều lần thì các đường thích/bình luận sẽ nằm sát đáy;
+ * số chính xác vẫn đọc được ở tooltip.
  */
-const CHANNEL_COLORS: Record<SocialChannel, string> = {
-  [SOCIAL_CHANNEL.FACEBOOK]: '#0284c7',
-  [SOCIAL_CHANNEL.TIKTOK]: '#7c3aed',
+const METRIC_COLORS: Record<SocialMetric, string> = {
+  [SOCIAL_METRIC.VIEWS]: '#2a78d6',
+  [SOCIAL_METRIC.REACH]: '#008300',
+  [SOCIAL_METRIC.LIKES]: '#e87ba4',
+  [SOCIAL_METRIC.COMMENTS]: '#eda100',
+  [SOCIAL_METRIC.SHARES]: '#1baf7a',
+  [SOCIAL_METRIC.POSTS]: '#eb6834',
 };
+
+const CHART_METRICS = Object.keys(METRIC_COLORS) as SocialMetric[];
 
 const TOOLTIP_STYLE = { borderRadius: 12, borderColor: '#e2e8f0' } as const;
 
-export function SocialComparisonChart({
-  data,
-  channels,
-  metricLabel,
-}: {
-  data: ComparisonPoint[];
-  channels: SocialChannel[];
-  metricLabel: string;
-}) {
+export function SocialMetricCharts({ data }: { data: MetricPoint[] }) {
+  const totals = Object.fromEntries(
+    CHART_METRICS.map((metric) => [metric, data.reduce((sum, point) => sum + (point[metric] ?? 0), 0)]),
+  ) as Record<SocialMetric, number>;
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={data} barCategoryGap="20%" accessibilityLayer>
-        <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e2e8f0" />
-        <XAxis dataKey="label" fontSize={12} axisLine={false} tickLine={false} minTickGap={12} />
-        <YAxis fontSize={12} axisLine={false} tickLine={false} allowDecimals={false} width={48} />
-        <Tooltip
-          cursor={{ fill: 'rgba(15,23,42,0.04)' }}
-          formatter={(value, name) => [formatMetric(value == null ? null : Number(value)), `${name} · ${metricLabel}`]}
-          contentStyle={TOOLTIP_STYLE}
-        />
-        {channels.length > 1 && <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />}
-        {channels.map((channel) => (
-          <Bar
-            key={channel}
-            dataKey={channel}
-            name={socialChannelLabels[channel]}
-            fill={CHANNEL_COLORS[channel]}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={28}
-            animationDuration={600}
+    <figure className="m-0" aria-label="Các chỉ số theo ngày">
+      <ResponsiveContainer width="100%" height={340}>
+        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }} accessibilityLayer>
+          <CartesianGrid vertical={false} stroke="#f1f5f9" />
+          <XAxis dataKey="label" fontSize={12} axisLine={false} tickLine={false} minTickGap={12} />
+          <YAxis fontSize={12} axisLine={false} tickLine={false} allowDecimals={false} width={48} />
+          <Tooltip
+            cursor={{ stroke: '#cbd5e1', strokeDasharray: '4 4' }}
+            formatter={(value, name) => [formatMetric(value == null ? null : Number(value)), name]}
+            contentStyle={TOOLTIP_STYLE}
           />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
+          <Legend
+            verticalAlign="top"
+            align="left"
+            iconType="circle"
+            iconSize={8}
+            wrapperStyle={{ fontSize: 12, paddingBottom: 12 }}
+            formatter={(value, entry) => (
+              <span className="mr-3 text-slate-600">
+                {value}{' '}
+                <strong className="text-slate-900">{formatMetric(totals[entry.dataKey as SocialMetric])}</strong>
+              </span>
+            )}
+          />
+          {CHART_METRICS.map((metric) => (
+            <Line
+              key={metric}
+              type="monotoneX"
+              dataKey={metric}
+              name={socialMetricLabels[metric]}
+              stroke={METRIC_COLORS[metric]}
+              strokeWidth={2}
+              // UX: chỉ chấm ngày có số > 0, tránh một hàng chấm dày ở đáy.
+              dot={({ key, cx, cy, value }) =>
+                Number(value) > 0 ? (
+                  <circle key={key} cx={cx} cy={cy} r={4} fill={METRIC_COLORS[metric]} stroke="#fff" strokeWidth={2} />
+                ) : (
+                  <g key={key} />
+                )
+              }
+              activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }}
+              animationDuration={600}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </figure>
   );
 }

@@ -10,12 +10,17 @@ import { FACEBOOK_SETTINGS_PATH } from '../constants/social.constants';
 import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
 /** Page/token chỉ đọc từ backend; trạng thái kết nối và quyền được xác minh độc lập, không suy quyền từ cấu hình. */
-export function FacebookAccountCard() {
+export function FacebookAccountCard({ showWhenHealthy = false }: { showWhenHealthy?: boolean }) {
   const canViewParameters = useCan('system.parameter.view');
   const account = useGetAdminFacebookAccount({
     query: { retry: false, staleTime: 60_000, refetchOnWindowFocus: false },
   });
   const data = account.data;
+
+  // UX: Page đang ổn (hoặc đang kiểm tra) thì không chiếm chỗ; chỉ hiện khi có lỗi hoặc người dùng muốn xem.
+  if (!showWhenHealthy && (account.isLoading || (!account.isError && data?.connected && !data.reconnectRequired))) {
+    return null;
+  }
 
   return (
     <Card

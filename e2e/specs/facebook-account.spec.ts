@@ -26,6 +26,9 @@ test('Facebook account shows verified Page and granted permissions', async ({ pa
   await mockJson(page, '**/api/v1/admin/content/social/facebook/account', account);
   await page.goto('/content?tab=social');
   const card = page.locator('.ant-card').filter({ hasText: 'Tài khoản Facebook' });
+  await expect(page.getByRole('button', { name: 'Xem tài khoản kết nối' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xem tài khoản kết nối' }).click();
   await expect(card.getByText('Sport Demo Page', { exact: true })).toBeVisible();
   await expect(card.getByText('Đã xác minh Page', { exact: true })).toBeVisible();
   await expect(card.getByText(/pages_manage_posts, pages_read_engagement/)).toBeVisible();
@@ -37,6 +40,7 @@ test('Facebook account distinguishes unknown permissions from a disconnected Pag
     ...account, scopes: [], permissionsVerified: false,
   });
   await page.goto('/content?tab=social');
+  await page.getByRole('button', { name: 'Xem tài khoản kết nối' }).click();
   const card = page.locator('.ant-card').filter({ hasText: 'Tài khoản Facebook' });
   await expect(card.getByText('Đã xác minh Page', { exact: true })).toBeVisible();
   await expect(card.getByText(/Chưa xác minh được quyền/)).toBeVisible();

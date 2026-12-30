@@ -83,6 +83,7 @@ export function ContentPage() {
   const [socialDeleteRow, setSocialDeleteRow] = useState<SocialPostSummaryDto>();
   const canManageWebsite = useCan('cms.content.manage');
   const canManageSocial = useCan(SOCIAL_PERMISSION.MANAGE);
+  const [showAccounts, setShowAccounts] = useState(false);
   const canPublishSocial = useCan(SOCIAL_PERMISSION.PUBLISH);
   const socialTab = filters.tab === CONTENT_TAB.SOCIAL;
 
@@ -193,8 +194,15 @@ export function ContentPage() {
             </div>
           )}
         </div>
-        {socialTab && canManageSocial && <FacebookAccountCard />}
-        {socialTab && TIKTOK_ENABLED && canManageSocial && <TikTokAccountCard />}
+        {socialTab && canManageSocial && (
+          <div className="mb-2 flex justify-end">
+            <Button type="link" size="small" onClick={() => setShowAccounts((shown) => !shown)}>
+              {showAccounts ? 'Ẩn tài khoản kết nối' : 'Xem tài khoản kết nối'}
+            </Button>
+          </div>
+        )}
+        {socialTab && canManageSocial && <FacebookAccountCard showWhenHealthy={showAccounts} />}
+        {socialTab && TIKTOK_ENABLED && canManageSocial && <TikTokAccountCard showWhenHealthy={showAccounts} />}
         {isFacebookNotConfigured(list.error) && <FacebookSettingsHint />}
         {list.isError && !isFacebookNotConfigured(list.error) && (
           <QueryErrorAlert error={list.error} message="Không tải được danh sách bài viết" retry={() => void list.refetch()} />

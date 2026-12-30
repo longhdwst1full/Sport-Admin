@@ -39,7 +39,7 @@ function toTikTokConnectionState(account: TikTokAccountDto): TikTokConnectionSta
  * Xem cần `social.post.manage`; Kết nối/Ngắt kết nối cần `social.post.publish` (API kiểm lại).
  * Kết nối: API trả `authorizeUrl` → chuyển trang sang TikTok → TikTok quay về `TIKTOK_CALLBACK_PATH`.
  */
-export function TikTokAccountCard() {
+export function TikTokAccountCard({ showWhenHealthy = false }: { showWhenHealthy?: boolean }) {
   const { message } = App.useApp();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -74,6 +74,10 @@ export function TikTokAccountCard() {
 
   const data = account.data;
   const live = data?.connected === true && !data.reconnectRequired;
+
+  // UX: kết nối còn dùng được (hoặc đang kiểm tra) thì ẩn; lỗi, hết hạn, chưa cấu hình/kết nối mới hiện.
+  const healthy = !account.isError && data !== undefined && toTikTokConnectionState(data) === TIKTOK_CONNECTION.CONNECTED;
+  if (!showWhenHealthy && (account.isLoading || healthy)) return null;
 
   return (
     <Card

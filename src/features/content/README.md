@@ -1,10 +1,12 @@
 # Content — maintenance note
 
-> **Document version:** 3.17.0
+> **Document version:** 3.19.0
 >
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-30
 >
-> **Change summary:** `deleteAdminPost` (204) xoá HẲN bài website kể cả bài đã đăng Facebook (nút "Xoá hẳn", xác nhận nêu rõ); chi tiết bài có khung xem trước cách ly (`PostContentPreview`, iframe `sandbox=""` + CSP) và hàng Liên kết (website qua `VITE_STOREFRONT_URL`, Facebook). Trước đó: Kết nối TikTok chỉ điều hướng tới `authorizeUrl` http(s) (`toSafeExternalUrl`).
+> **Change summary:** Thẻ tài khoản Facebook/TikTok ở tab Mạng xã hội ẩn khi kết nối còn dùng được; chỉ hiện khi lỗi/hết hạn/chưa kết nối, hoặc bấm "Xem tài khoản kết nối".
+> Trước đó: Dashboard mạng xã hội: biểu đồ "Theo ngày" là một biểu đồ đường hiện mọi chỉ số (bỏ ô chọn chỉ số); số liệu cộng các kênh đang lọc.
+> Trước đó: `deleteAdminPost` (204) xoá HẲN bài website kể cả bài đã đăng Facebook (nút "Xoá hẳn", xác nhận nêu rõ); chi tiết bài có khung xem trước cách ly (`PostContentPreview`, iframe `sandbox=""` + CSP) và hàng Liên kết (website qua `VITE_STOREFRONT_URL`, Facebook). Trước đó: Kết nối TikTok chỉ điều hướng tới `authorizeUrl` http(s) (`toSafeExternalUrl`).
 > Trước đó: API-20261107-FACEBOOK-HARD-DELETE: Facebook delete trả 204, xóa cache detail và làm mới hai danh sách, đóng drawer đã xóa; cảnh báo xóa vĩnh viễn và giữ website/TikTok dùng chung.
 > Trước đó: Giữ chính sách dọn nguồn video Facebook; preview bài đã đăng mở liên kết Facebook và không tải nguồn Cloudinary đã dọn. CSP chỉ cho phép media từ self/blob/Cloudinary; nguồn lỗi có cảnh báo thay vì player trống.
 > Trước đó: Chi tiết bài mạng xã hội tự cập nhật mỗi 10s khi Facebook/TikTok đang đăng hoặc chưa rõ kết quả; dừng khi kết thúc hoặc tab bị ẩn. Không tự gọi lệnh đăng lại/đồng bộ.

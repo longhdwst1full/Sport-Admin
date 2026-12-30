@@ -2,7 +2,7 @@ import { ArrowDownOutlined, ArrowUpOutlined, ExportOutlined } from '@ant-design/
 import { App, Card, DatePicker, Empty, Select, Skeleton, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useId, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { QueryErrorAlert } from '@/foundation/feedback/query-error-alert';
 import { PageTransition } from '@/foundation/layout/page-transition';
@@ -32,20 +32,19 @@ import {
   type SocialChannelKpi,
   type SocialMetric,
   type SocialTopPost,
-  toComparisonSeries,
+  toMetricSeries,
   visibleChannels,
 } from '../model/social-dashboard';
 import { socialCommandErrorMessage } from '../model/social-command-error';
 import { POST_CHANNEL } from '../model/social-post-filters';
 import { toSafeExternalUrl } from '@/shared/utils/safe-url';
 
-const SocialComparisonChart = lazy(() =>
-  import('../components/social-dashboard-chart').then((module) => ({ default: module.SocialComparisonChart })),
+const SocialMetricCharts = lazy(() =>
+  import('../components/social-dashboard-chart').then((module) => ({ default: module.SocialMetricCharts })),
 );
 
 const ALL_CHANNELS = 'all';
 const KPI_METRICS = Object.values(SOCIAL_METRIC);
-const CHART_METRIC_OPTIONS = Object.values(SOCIAL_METRIC).map((metric) => ({ value: metric, label: socialMetricLabels[metric] }));
 const TOP_POST_METRICS = ['views', 'likes', 'comments', 'shares'] as const;
 
 const POST_CHANNEL_OF: Record<SocialChannel, (typeof POST_CHANNEL)[keyof typeof POST_CHANNEL]> = {
@@ -164,7 +163,6 @@ export function SocialDashboardPage() {
   const { patch: updateParams } = useUrlFilters();
   const filters = parseSocialDashboardFilters(params);
   const { from, to, channel } = filters;
-  const [chartMetric, setChartMetric] = useState<SocialMetric>(SOCIAL_METRIC.VIEWS);
   const dashboard = useSocialDashboard(filters);
   const { data } = dashboard;
   const channels = visibleChannels(filters);
@@ -172,8 +170,8 @@ export function SocialDashboardPage() {
   const hasData = hasDashboardData(data);
   // `filters` là object mới mỗi render; khoá memo theo từng giá trị.
   const series = useMemo(
-    () => toComparisonSeries(data.daily, chartMetric, { from, to, channel }),
-    [data.daily, chartMetric, from, to, channel],
+    () => toMetricSeries(data.daily, { from, to, channel }),
+    [data.daily, from, to, channel],
   );
 
   return (
@@ -250,27 +248,15 @@ export function SocialDashboardPage() {
           <Card
             size="small"
             title="Theo ngày"
-            extra={
-              <Select
-                size="small"
-                className="w-32"
-                aria-label="Chỉ số biểu đồ"
-                value={chartMetric}
-                onChange={setChartMetric}
-                options={CHART_METRIC_OPTIONS}
-              />
-            }
           >
             {dashboard.isLoading ? (
               <Skeleton active paragraph={{ rows: 6 }} />
             ) : data.daily.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có số liệu theo ngày." />
             ) : (
-              <figure className="m-0" aria-label={`${socialMetricLabels[chartMetric]} theo ngày, so sánh theo kênh`}>
-                <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
-                  <SocialComparisonChart data={series} channels={channels} metricLabel={socialMetricLabels[chartMetric]} />
-                </Suspense>
-              </figure>
+              <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
+                <SocialMetricCharts data={series} />
+              </Suspense>
             )}
           </Card>
 

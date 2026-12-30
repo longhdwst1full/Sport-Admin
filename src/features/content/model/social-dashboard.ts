@@ -196,6 +196,29 @@ export function toComparisonSeries(
   });
 }
 
+export type MetricPoint = { date: string; label: string } & SocialMetricValues;
+
+/**
+ * Chuỗi cho biểu đồ đường mọi chỉ số: mỗi ngày một điểm, cộng các kênh đang hiển thị. Chỉ số không kênh nào
+ * có số liệu giữ `null` (không vẽ thành 0).
+ */
+export function toMetricSeries(daily: readonly SocialDailyPoint[], filters: SocialDashboardFilters): MetricPoint[] {
+  const perMetric = Object.values(SOCIAL_METRIC).map((metric) => ({
+    metric,
+    points: toComparisonSeries(daily, metric, filters),
+  }));
+  return perMetric[0].points.map(({ date, label }, index) => {
+    const point = { date, label } as MetricPoint;
+    for (const { metric, points } of perMetric) {
+      const found = Object.values(SOCIAL_CHANNEL)
+        .map((channel) => points[index][channel])
+        .filter((value): value is number => value != null);
+      point[metric] = found.length ? found.reduce((sum, value) => sum + value, 0) : null;
+    }
+    return point;
+  });
+}
+
 // ── Mapper DTO → view-model ────────────────────────────────────────
 
 /** CONTRACT: reach của TikTok luôn 0 (TikTok không có chỉ số này) → hiển thị "—" thay vì 0. */

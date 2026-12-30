@@ -9,6 +9,7 @@ import {
   parseSocialDashboardFilters,
   SOCIAL_METRIC,
   toComparisonSeries,
+  toMetricSeries,
   type SocialDailyPoint,
   type SocialMetricValues,
 } from './social-dashboard';
@@ -95,6 +96,20 @@ describe('toComparisonSeries', () => {
       channel: SOCIAL_CHANNEL.FACEBOOK,
     });
     expect(first).toMatchObject({ facebook: 120, tiktok: null });
+  });
+});
+
+describe('toMetricSeries', () => {
+  it('sums visible channels per metric and keeps unknown values null', () => {
+    const [first, second] = toMetricSeries(
+      [
+        { date: '2026-10-01', channel: SOCIAL_CHANNEL.FACEBOOK, values: values({ views: 100, likes: 0 }) },
+        { date: '2026-10-01', channel: SOCIAL_CHANNEL.TIKTOK, values: values({ views: 300 }) },
+      ],
+      { from: '2026-10-01', to: '2026-10-02' },
+    );
+    expect(first).toMatchObject({ views: 400, likes: 0, shares: null });
+    expect(second).toMatchObject({ views: null, likes: null });
   });
 });
 
